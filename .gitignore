@@ -89,3 +89,9 @@ AGENTS.md
 *.log
 tmp/
 temp/
+
+# User documentation (personal notes, API keys, connection guides)
+userinfo.md
+user-guide.md
+setup.md
+personal/

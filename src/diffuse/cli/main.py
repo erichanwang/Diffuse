@@ -24,6 +24,7 @@ from diffuse.finance.transform import (
 )
 from diffuse.markets.arb import ArbitrageScanner
 from diffuse.markets.manifold import ManifoldClient
+from diffuse.markets.polymarket import PolymarketClient
 from diffuse.solver.boundary import DirichletBC, NeumannBC
 from diffuse.solver.grid import UniformGrid
 from diffuse.solver.solver import HeatSolver
@@ -293,7 +294,7 @@ def greeks_cmd(
 
 @cli.group()
 def markets() -> None:
-    """Manifold Markets prediction market analysis.
+    """Prediction market analysis (Manifold & Polymarket).
 
     \b
     Subcommands:
@@ -301,6 +302,7 @@ def markets() -> None:
       list     List recent markets
       show     Show market details and probability history
       arb      Find potentially mispriced markets
+      poly     Polymarket-specific commands
     """
     pass
 
@@ -464,6 +466,148 @@ def markets_arb(limit: int, threshold: float, top: int, as_json: bool) -> None:
                 return
 
             click.echo(f"\n  Top Arbitrage Opportunities  (threshold > {threshold:.1%})")
+            click.echo(f"  {'─' * 60}")
+            for i, o in enumerate(opportunities, 1):
+                edge = o.get("edge", 0)
+                cur = o.get("current_prob", 0)
+                mod = o.get("model_prob", 0)
+                click.echo(f"  {i:>3d}. Edge: {edge:+.3%}  |  Current: {cur:.1%}  →  Model: {mod:.1%}")
+                click.echo(f"       {o.get('question', 'N/A')}")
+                click.echo(f"       {o.get('url', '')}")
+                if i < len(opportunities):
+                    click.echo()
+            click.echo()
+    except Exception as e:
+        click.echo(f"Error: {e}", err=True)
+        raise SystemExit(1)
+
+
+# ===========================================================================
+# poly (Polymarket commands)
+# ===========================================================================
+
+@markets.group()
+def poly() -> None:
+    """Polymarket-specific analysis commands.
+
+    \b
+    Subcommands:
+      list     List recent Polymarket markets
+      show     Show market details and order book
+      arb      Find mispriced Polymarket markets
+    """
+    pass
+
+
+@poly.command("list")
+@click.option("--limit", type=int, default=20, help="Max markets (default: 20)")
+@click.option("--tag", type=str, default=None, help="Filter by tag (e.g., crypto, sports)")
+@click.option("--json", "as_json", is_flag=True, help="Output as JSON")
+def poly_list(limit: int, tag: str | None, as_json: bool) -> None:
+    """List Polymarket markets.
+
+    \b
+    Example:
+      diffuse markets poly list --limit 20
+      diffuse markets poly list --tag crypto --json
+    """
+    async def _run():
+        client = PolymarketClient()
+        return await client.get_markets(limit=limit, tag=tag)
+
+    try:
+        results = _run_async(_run())
+        if as_json:
+            click.echo(json.dumps(results, indent=2))
+        else:
+            click.echo(f"\n  Polymarket Markets")
+            click.echo(f"  {'─' * 60}")
+            for i, m in enumerate(results, 1):
+                name = m.get("name", m.get("question", "N/A"))
+                click.echo(f"  {i:>3d}. {name}")
+                click.echo(f"       ID: {m.get('id', m.get('conditionId', 'N/A'))}")
+                if i < len(results):
+                    click.echo()
+            click.echo()
+    except Exception as e:
+        click.echo(f"Error: {e}", err=True)
+        raise SystemExit(1)
+
+
+@poly.command("show")
+@click.argument("market_id")
+@click.option("--json", "as_json", is_flag=True, help="Output as JSON")
+def poly_show(market_id: str, as_json: bool) -> None:
+    """Show Polymarket market details and order book.
+
+    \b
+    Example:
+      diffuse markets poly show <condition-id>
+    """
+    async def _run():
+        client = PolymarketClient()
+        market = await client.get_market(market_id)
+        series = await client.get_probability_series(market_id)
+        fit = await client.fit_diffusion_to_market(series) if len(series) >= 10 else {}
+        return market, series, fit
+
+    try:
+        market, series, fit = _run_async(_run())
+
+        if as_json:
+            click.echo(json.dumps({
+                "market": market,
+                "probability_series": [{"t": ts, "p": p} for ts, p in series],
+                "diffusion_fit": fit,
+            }, indent=2))
+        else:
+            name = market.get("name", market.get("question", "N/A"))
+            click.echo(f"\n  {name}")
+            click.echo(f"  {'─' * 60}")
+            click.echo(f"  Market ID:   {market_id}")
+            click.echo(f"  Data points: {len(series)}")
+
+            if fit:
+                click.echo("\n  Diffusion Model Fit (log-odds):")
+                click.echo(f"    μ (drift):   {fit['mu']:.8f}")
+                click.echo(f"    σ (vol):     {fit['sigma']:.8f}")
+                click.echo(f"    R²:          {fit['r_squared']:.4f}")
+            click.echo()
+    except Exception as e:
+        click.echo(f"Error: {e}", err=True)
+        raise SystemExit(1)
+
+
+@poly.command("arb")
+@click.option("--limit", type=int, default=50, help="Markets to scan (default: 50)")
+@click.option("--threshold", type=float, default=0.05, help="Min edge to flag (default: 0.05)")
+@click.option("--top", type=int, default=10, help="Top N opportunities (default: 10)")
+@click.option("--json", "as_json", is_flag=True, help="Output as JSON")
+def poly_arb(limit: int, threshold: float, top: int, as_json: bool) -> None:
+    """Find mispriced Polymarket markets using diffusion model.
+
+    \b
+    Example:
+      diffuse markets poly arb --limit 30 --threshold 0.03
+    """
+    async def _run():
+        client = PolymarketClient()
+        markets = await client.get_markets(limit=limit)
+        scanner = ArbitrageScanner(client, markets)
+        return await scanner.top_opportunities(n=top)
+
+    try:
+        opportunities = _run_async(_run())
+        opportunities = [o for o in opportunities if o.get("edge", 0) > threshold]
+
+        if as_json:
+            click.echo(json.dumps(opportunities, indent=2))
+        else:
+            if not opportunities:
+                click.echo(f"\n  No mispriced markets found above threshold {threshold:.1%}.\n")
+                return
+
+            click.echo(f"\n  Polymarket Arbitrage Opportunities  (threshold > {threshold:.1%})")
             click.echo(f"  {'─' * 60}")
             for i, o in enumerate(opportunities, 1):
                 edge = o.get("edge", 0)

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 interface ApiKeyInputProps {
   apiKey: string;
@@ -7,24 +7,47 @@ interface ApiKeyInputProps {
 
 export default function ApiKeyInput({ apiKey, onApiKeyChange }: ApiKeyInputProps) {
   const [visible, setVisible] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const hasKey = apiKey.trim().length > 0;
 
   return (
-    <div className="flex items-center gap-2">
-      <label className="text-[10px] uppercase tracking-[0.2em] text-terminal-muted font-medium whitespace-nowrap">
+    <div className="flex items-center gap-2 group">
+      <label className="text-[10px] uppercase tracking-[0.2em] text-terminal-muted font-medium whitespace-nowrap group-focus-within:text-trade-green/70 transition-colors">
         API Key
       </label>
       <div className="relative flex-1">
         <input
+          ref={inputRef}
           type={visible ? "text" : "password"}
           value={apiKey}
           onChange={(e) => onApiKeyChange(e.target.value)}
-          placeholder="Bearer JWT token..."
-          className="w-full bg-terminal-surface border border-terminal-border rounded px-3 py-1.5 text-xs font-mono text-terminal-bright placeholder:text-terminal-muted/40 focus:outline-none focus:border-trade-green/50 transition-colors"
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          placeholder="Paste your JWT token..."
+          className={`w-full bg-terminal-surface border rounded px-3 py-1.5 text-xs font-mono text-terminal-bright placeholder:text-terminal-muted/30 focus:outline-none transition-all ${
+            focused
+              ? "border-trade-green/60 shadow-[0_0_8px_rgba(0,230,118,0.08)]"
+              : hasKey
+                ? "border-trade-green/40"
+                : "border-terminal-border"
+          }`}
         />
+        {/* Status dot */}
+        {hasKey && (
+          <span className="absolute right-2.5 top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-trade-green/70" />
+        )}
       </div>
       <button
-        onClick={() => setVisible(!visible)}
-        className="text-terminal-muted hover:text-terminal-bright transition-colors text-xs px-1"
+        onClick={() => {
+          setVisible(!visible);
+          // Keep focus on input after toggle
+          if (inputRef.current) {
+            inputRef.current.focus();
+          }
+        }}
+        className="text-terminal-muted hover:text-terminal-bright transition-colors text-xs px-1 hover:scale-110 active:scale-95"
         title={visible ? "Hide API key" : "Show API key"}
       >
         {visible ? (

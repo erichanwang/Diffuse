@@ -1,26 +1,27 @@
 """Cross-platform divergence detection for prediction markets.
 
 Detects arbitrage opportunities by comparing a market's current probability
-to a diffusion-model-implied fair probability. v1 supports Manifold only;
-Polymarket integration planned for v2.
+to a diffusion-model-implied fair probability. Supports both Manifold and
+Polymarket.
 """
 
 from typing import Any
 
 from diffuse.markets.manifold import ManifoldClient
+from diffuse.markets.polymarket import PolymarketClient
 
 
 class ArbitrageScanner:
     """Scans prediction markets for mispricing from diffusion-model fair value.
 
     Args:
-        client: A ManifoldClient instance.
+        client: A ManifoldClient or PolymarketClient instance.
         markets: List of market dicts (or None to fetch internally).
     """
 
     def __init__(
         self,
-        client: ManifoldClient,
+        client: ManifoldClient | PolymarketClient,
         markets: list[dict[str, Any]] | None = None,
     ) -> None:
         self.client = client
@@ -34,12 +35,12 @@ class ArbitrageScanner:
         Larger scores indicate greater divergence from model-implied probability.
 
         Args:
-            market: Manifold market dict.
+            market: Market dict from Manifold or Polymarket.
 
         Returns:
             Edge score float (higher = more opportunity).
         """
-        market_id = market.get("id", "")
+        market_id = market.get("id", market.get("conditionId", ""))
         return self._scores.get(market_id, 0.0)
 
     async def top_opportunities(self, n: int = 10) -> list[dict[str, Any]]:
@@ -68,7 +69,9 @@ class ArbitrageScanner:
         # Store scores
         self._scores = {}
         for m in mispriced:
-            self._scores[m["market_id"]] = m.get("edge", 0.0)
+            mid = m.get("market_id", "")
+            if mid:
+                self._scores[mid] = m.get("edge", 0.0)
 
         # Sort by edge descending
         mispriced.sort(key=lambda x: x.get("edge", 0.0), reverse=True)

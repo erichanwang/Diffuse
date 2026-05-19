@@ -37,7 +37,7 @@ html, body, #root {
   font-variant-numeric: tabular-nums;
 }
 
-/* Pulse animation for live indicator */
+/* Animations */
 @keyframes pulse-dot {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.3; }
@@ -46,7 +46,6 @@ html, body, #root {
   animation: pulse-dot 1.5s ease-in-out infinite;
 }
 
-/* Glow for active trade */
 @keyframes glow-green {
   0%, 100% { box-shadow: 0 0 4px rgba(0, 230, 118, 0.3); }
   50% { box-shadow: 0 0 12px rgba(0, 230, 118, 0.6); }
@@ -57,6 +56,86 @@ html, body, #root {
   50% { box-shadow: 0 0 12px rgba(255, 23, 68, 0.6); }
 }
 
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slide-down {
+  from { opacity: 0; transform: translateY(-8px) scaleY(0.98); }
+  to { opacity: 1; transform: translateY(0) scaleY(1); }
+}
+
+@keyframes price-flash {
+  0% { background-color: transparent; }
+  50% { background-color: rgba(0, 230, 118, 0.08); }
+  100% { background-color: transparent; }
+}
+
+@keyframes count-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 rgba(0, 230, 118, 0.4); }
+  70% { box-shadow: 0 0 0 6px rgba(0, 230, 118, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(0, 230, 118, 0); }
+}
+
+/* Utility classes */
+.animate-fade-in {
+  animation: fade-in 0.3s ease-out;
+}
+
+.animate-slide-down {
+  animation: slide-down 0.25s ease-out;
+}
+
+.animate-price-flash {
+  animation: price-flash 0.6s ease-out;
+}
+
+.animate-count-up {
+  animation: count-up 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.animate-pulse-ring {
+  animation: pulse-ring 2s cubic-bezier(0.455, 0.03, 0.515, 0.955) infinite;
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(90deg, #111118 25%, #1a1a28 50%, #111118 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+::-webkit-scrollbar-track {
+  background: #0a0a0f;
+}
+::-webkit-scrollbar-thumb {
+  background: #1e1e2a;
+  border-radius: 2px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #2a2a3a;
+}
+
+/* Trader-style number formatting */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
 /* Input styling */
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button {
@@ -65,4 +144,23 @@ input[type="number"]::-webkit-outer-spin-button {
 }
 input[type="number"] {
   -moz-appearance: textfield;
+}
+
+/* Selection color */
+::selection {
+  background: rgba(0, 230, 118, 0.2);
+  color: #e5e7eb;
+}
+
+/* Focus ring */
+input:focus-visible,
+select:focus-visible,
+button:focus-visible {
+  outline: 1px solid rgba(0, 230, 118, 0.4);
+  outline-offset: 1px;
+}
+
+/* Smooth transitions for all interactive elements */
+button, input, select {
+  transition: all 0.15s ease;
 }

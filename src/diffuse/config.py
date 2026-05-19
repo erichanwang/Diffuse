@@ -34,6 +34,8 @@ class Settings(BaseSettings):
 
     # External APIs
     MANIFOLD_API_BASE: str = "https://api.manifold.markets/v0"
+    POLYMARKET_CLOB_BASE: str = "https://clob.polymarket.com/"
+    POLYMARKET_GAMMA_BASE: str = "https://gamma-api.polymarket.com/"
 
     # pydantic-settings configuration
     model_config: ClassVar[dict] = {

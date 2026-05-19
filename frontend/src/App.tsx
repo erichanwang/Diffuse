@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import ApiKeyInput from "./components/ApiKeyInput";
 import GreeksPanel from "./components/GreeksPanel";
+import HowItWorks from "./components/HowItWorks";
 import ParamsForm from "./components/ParamsForm";
 import PriceDisplay from "./components/PriceDisplay";
 import SurfacePlot3D from "./components/SurfacePlot3D";
@@ -267,6 +268,7 @@ export default function App() {
     () => localStorage.getItem("diffuse_use_ws") === "true",
   );
   const [showSurface, setShowSurface] = useState(false);
+  const [showAbout, setShowAbout] = useState(false);
 
   const {
     params,
@@ -314,14 +316,19 @@ export default function App() {
   return (
     <div className="min-h-screen bg-terminal-bg text-terminal-text font-sans flex flex-col">
       {/* Header */}
-      <header className="border-b border-terminal-border px-4 py-2 flex items-center justify-between">
+      <header className="border-b border-terminal-border px-4 py-2 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-3">
-          <h1 className="text-sm font-mono font-semibold text-terminal-bright tracking-wide">
+          <h1 className="text-sm font-mono font-bold text-trade-green tracking-tight">
             DIFFUSE
           </h1>
-          <span className="text-[9px] text-terminal-muted uppercase tracking-[0.2em] font-mono">
-            Option Pricing
-          </span>
+          <div className="hidden sm:flex flex-col">
+            <span className="text-[9px] text-terminal-muted uppercase tracking-[0.2em] font-mono">
+              Quantitative Finance Engine
+            </span>
+            <span className="text-[8px] text-terminal-muted/60 font-mono">
+              Heat Equation PDE · Option Pricing · Market Analysis
+            </span>
+          </div>
         </div>
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1.5">
@@ -385,10 +392,16 @@ export default function App() {
 
         {/* Parameters */}
         <section className="border border-terminal-border rounded bg-terminal-surface/30 p-3">
-          <div className="flex items-center justify-between mb-2">
-            <h2 className="text-[10px] uppercase tracking-[0.2em] text-terminal-muted font-medium">
-              Parameters
-            </h2>
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2">
+              <span className="w-1 h-3 rounded-full bg-trade-green/60" />
+              <h2 className="text-[10px] uppercase tracking-[0.2em] text-terminal-muted font-medium">
+                Parameters
+              </h2>
+            </div>
+            <span className="text-[8px] text-terminal-muted/40 font-mono">
+              {params.option_type} · {params.scheme.toUpperCase()}
+            </span>
           </div>
           <ParamsForm
             params={params}
@@ -398,53 +411,88 @@ export default function App() {
         </section>
 
         {/* Action buttons */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <button
             onClick={() => doPrice(params)}
             disabled={loading || !apiKey.trim()}
-            className="px-4 py-1.5 bg-trade-green text-black text-xs font-mono font-semibold rounded hover:bg-trade-green-dim transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+            className="px-4 py-1.5 bg-trade-green text-black text-xs font-mono font-semibold rounded hover:bg-trade-green-dim hover:shadow-[0_0_12px_rgba(0,230,118,0.3)] active:scale-[0.98] transition-all disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:shadow-none disabled:active:scale-100"
           >
-            PRICE
+            {loading ? (
+              <span className="flex items-center gap-1.5">
+                <svg className="animate-spin h-3 w-3" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" fill="none" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                </svg>
+                PRICING
+              </span>
+            ) : (
+              "PRICE"
+            )}
           </button>
           <button
             onClick={() => setAutoPrice(!autoPrice)}
-            className={`px-4 py-1.5 border text-xs font-mono font-semibold rounded transition-colors ${
+            className={`px-4 py-1.5 border text-xs font-mono font-semibold rounded transition-all active:scale-95 ${
               autoPrice
-                ? "border-trade-green text-trade-green bg-trade-green/10"
-                : "border-terminal-border text-terminal-muted hover:border-terminal-muted"
+                ? "border-trade-green text-trade-green bg-trade-green/10 hover:bg-trade-green/20"
+                : "border-terminal-border text-terminal-muted hover:border-terminal-muted hover:text-terminal-bright"
             }`}
           >
             {autoPrice ? "\u25a0 STOP" : "\u25b6 AUTO"}
           </button>
           <button
             onClick={clearTrades}
-            className="px-3 py-1.5 border border-terminal-border rounded text-xs font-mono text-terminal-muted hover:text-terminal-bright hover:border-terminal-muted transition-colors"
+            className="px-3 py-1.5 border border-terminal-border rounded text-xs font-mono text-terminal-muted hover:text-terminal-bright hover:border-terminal-muted transition-all active:scale-95"
           >
             Clear
           </button>
           <button
             onClick={() => setShowSurface(!showSurface)}
-            className={`px-3 py-1.5 border text-xs font-mono rounded transition-colors ${
+            className={`px-3 py-1.5 border text-xs font-mono rounded transition-all active:scale-95 ${
               showSurface
-                ? "border-trade-green text-trade-green bg-trade-green/10"
-                : "border-terminal-border text-terminal-muted hover:border-terminal-muted"
+                ? "border-trade-green text-trade-green bg-trade-green/10 hover:bg-trade-green/20"
+                : "border-terminal-border text-terminal-muted hover:border-terminal-muted hover:text-terminal-bright"
             }`}
           >
             {showSurface ? "\u25bc Surface" : "\u25b6 Surface"}
           </button>
+          <button
+            onClick={() => setShowAbout(!showAbout)}
+            className={`px-3 py-1.5 border text-xs font-mono rounded transition-all active:scale-95 ml-auto ${
+              showAbout
+                ? "border-terminal-bright text-terminal-bright bg-terminal-surface/50"
+                : "border-terminal-border text-terminal-muted hover:border-terminal-muted hover:text-terminal-bright"
+            }`}
+            title="Learn how the quantitative finance engine works"
+          >
+            {showAbout ? "\u25bc How It Works" : "\u24d8 About"}
+          </button>
           {autoPrice && (
-            <span className="text-[10px] text-trade-amber font-mono animate-pulse">
+            <span className="text-[10px] text-trade-amber font-mono animate-pulse flex items-center gap-1">
+              <span className="relative flex h-1.5 w-1.5">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-trade-amber opacity-60" />
+                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-trade-amber" />
+              </span>
               {useWs ? "WS streaming" : "Polling 5s"}
             </span>
           )}
         </div>
 
+        {/* How It Works panel */}
+        {showAbout && (
+          <section className="animate-slide-down">
+            <HowItWorks />
+          </section>
+        )}
+
         {/* Surface panel */}
         {showSurface && (
-          <section className="border border-terminal-border rounded bg-terminal-surface/30 p-3">
-            <h2 className="text-[10px] uppercase tracking-[0.2em] text-terminal-muted font-medium mb-2">
-              Price Surface
-            </h2>
+          <section className="border border-terminal-border rounded bg-terminal-surface/30 p-3 animate-fade-in">
+            <div className="flex items-center gap-2 mb-3">
+              <span className="w-1 h-3 rounded-full bg-trade-amber/60" />
+              <h2 className="text-[10px] uppercase tracking-[0.2em] text-terminal-muted font-medium">
+                Price Surface
+              </h2>
+            </div>
             <div className="flex items-end gap-3 mb-3 flex-wrap">
               <div className="flex flex-col gap-0.5">
                 <label className="text-[8px] uppercase text-terminal-muted">S0</label>
@@ -535,9 +583,12 @@ export default function App() {
           {/* Chart panel */}
           <div className="lg:col-span-2 border border-terminal-border rounded bg-terminal-surface/30 p-3 min-h-[200px]">
             <div className="flex items-center justify-between mb-2">
-              <h2 className="text-[10px] uppercase tracking-[0.2em] text-terminal-muted font-medium">
-                Trade History
-              </h2>
+              <div className="flex items-center gap-2">
+                <span className="w-1 h-3 rounded-full bg-trade-green/60" />
+                <h2 className="text-[10px] uppercase tracking-[0.2em] text-terminal-muted font-medium">
+                  Trade History
+                </h2>
+              </div>
               {trades.length > 0 && (
                 <span className="text-[9px] text-terminal-muted font-mono">
                   {trades[0].params.S0}\u2192
@@ -553,18 +604,24 @@ export default function App() {
 
         {/* Greeks panel */}
         <section className="border border-terminal-border rounded bg-terminal-surface/30 p-3">
-          <h2 className="text-[10px] uppercase tracking-[0.2em] text-terminal-muted font-medium mb-2">
-            Greeks
-          </h2>
+          <div className="flex items-center gap-2 mb-3">
+            <span className="w-1 h-3 rounded-full bg-trade-amber/60" />
+            <h2 className="text-[10px] uppercase tracking-[0.2em] text-terminal-muted font-medium">
+              Greeks — Risk Sensitivities
+            </h2>
+          </div>
           <GreeksPanel greeks={result?.greeks ?? null} />
         </section>
 
         {/* Trade log */}
         {trades.length > 0 && (
-          <section className="border border-terminal-border rounded bg-terminal-surface/30 p-3">
-            <h2 className="text-[10px] uppercase tracking-[0.2em] text-terminal-muted font-medium mb-2">
-              Trade Log
-            </h2>
+          <section className="border border-terminal-border rounded bg-terminal-surface/30 p-3 animate-fade-in">
+            <div className="flex items-center gap-2 mb-2">
+              <span className="w-1 h-3 rounded-full bg-terminal-muted/50" />
+              <h2 className="text-[10px] uppercase tracking-[0.2em] text-terminal-muted font-medium">
+                Trade Log
+              </h2>
+            </div>
             <div className="max-h-[160px] overflow-y-auto">
               <table className="w-full text-[10px] font-mono">
                 <thead>
@@ -617,10 +674,15 @@ export default function App() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-terminal-border px-4 py-1.5 flex items-center justify-between">
-        <span className="text-[9px] text-terminal-muted font-mono">
-          Diffuse v1.0.0 — Heat Equation PDE Option Pricer
-        </span>
+      <footer className="border-t border-terminal-border px-4 py-1.5 flex items-center justify-between shrink-0">
+        <div className="flex items-center gap-3">
+          <span className="text-[9px] text-terminal-muted font-mono">
+            Diffuse v1.0.0
+          </span>
+          <span className="text-[8px] text-terminal-muted/50 font-mono hidden sm:inline">
+            Quant Finance · Heat Equation PDE · Crank-Nicolson Solver
+          </span>
+        </div>
         <span className="text-[9px] text-terminal-muted font-mono">
           {useWs ? `ws://${baseUrl.replace(/^https?:\/\//, "")}` : baseUrl}
         </span>
