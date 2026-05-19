@@ -11,6 +11,43 @@ from jose import JWTError, jwt
 from diffuse.config import settings
 
 
+class JWTVerificationError(Exception):
+    """Raised when JWT verification fails, for both HTTP and WebSocket contexts."""
+
+    def __init__(self, message: str, status_code: int = 401):
+        super().__init__(message)
+        self.status_code = status_code
+
+
+def _verify_token(token: str) -> dict:
+    """Verify a raw JWT token string and return decoded claims.
+
+    Used by both HTTP middleware and WebSocket endpoints.
+    Raises JWTVerificationError on failure so callers can convert to
+    their own error format (HTTPException for REST, close code for WS).
+    """
+    public_key = settings.JWT_PUBLIC_KEY_PEM
+    if not public_key:
+        raise JWTVerificationError(
+            "JWT public key not configured on server",
+            status_code=500,
+        )
+    try:
+        payload = jwt.decode(token, public_key, algorithms=[settings.JWT_ALGORITHM])
+    except JWTError as exc:
+        raise JWTVerificationError(
+            f"Invalid or expired token: {exc}",
+            status_code=401,
+        ) from exc
+    user_id = payload.get("sub")
+    if user_id is None:
+        raise JWTVerificationError(
+            "Token missing 'sub' claim",
+            status_code=401,
+        )
+    return payload
+
+
 class JWTBearer(HTTPBearer):
     """FastAPI dependency that verifies RS256 JWT tokens.
 
@@ -34,33 +71,10 @@ class JWTBearer(HTTPBearer):
             )
 
         token = credentials.credentials
-
-        public_key = settings.JWT_PUBLIC_KEY_PEM
-        if not public_key:
-            raise HTTPException(
-                status_code=500,
-                detail="JWT public key not configured on server",
-            )
-
         try:
-            payload = jwt.decode(
-                token,
-                public_key,
-                algorithms=[settings.JWT_ALGORITHM],
-            )
-        except JWTError as exc:
+            return _verify_token(token)
+        except JWTVerificationError as exc:
             raise HTTPException(
-                status_code=401,
-                detail=f"Invalid or expired token: {exc}",
+                status_code=exc.status_code,
+                detail=str(exc),
             ) from exc
-
-        # Verify token has not expired (jose handles exp claim automatically,
-        # but we do an explicit check for a clear error message)
-        user_id = payload.get("sub")
-        if user_id is None:
-            raise HTTPException(
-                status_code=401,
-                detail="Token missing 'sub' claim",
-            )
-
-        return payload

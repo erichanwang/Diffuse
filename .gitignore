@@ -57,5 +57,35 @@ htmlcov/
 # Docker
 .docker/
 
-# Logs
+# Node / Frontend
+node_modules/
+frontend/node_modules/
+frontend/dist/
+
+# ---------------------------------------------------------------------------
+# Agentic / tooling / non-user files
+# ---------------------------------------------------------------------------
+
+# AI assistant artifacts
+PRD.md
+instructions.md
+deploy_app_into.md
+
+# Codebuff
+.codebuff/
+*.codebuff
+
+# Claude / Cursor / Copilot
+.claude/
+.cursor/
+.copilot/
+CLAUDE.md
+AGENTS.md
+
+# Direnv
+.envrc
+
+# Misc tooling
 *.log
+tmp/
+temp/
