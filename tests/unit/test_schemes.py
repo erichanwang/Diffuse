@@ -10,7 +10,7 @@ from diffuse.finance.payoffs import (
     european_put_ic,
 )
 from diffuse.finance.transform import bs_to_heat_params, spot_to_x, time_to_tau, u_to_price
-from diffuse.solver.boundary import DirichletBC, NeumannBC
+from diffuse.solver.boundary import NeumannBC
 from diffuse.solver.grid import UniformGrid
 from diffuse.solver.schemes import btcs_step, cn_step, ftcs_step
 from diffuse.solver.solver import HeatSolver

@@ -7,7 +7,6 @@ from diffuse.finance.payoffs import (
     european_call_ic,
     european_put_ic,
 )
-from diffuse.finance.transform import bs_to_heat_params
 
 
 class TestEuropeanCallIC:

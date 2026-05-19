@@ -1,8 +1,6 @@
 """Integration tests for the /price API endpoint."""
 
-import math
 
-import pytest
 from fastapi.testclient import TestClient
 from jose import jwt
 
@@ -18,9 +16,9 @@ def _make_token() -> str:
     private_key = settings.JWT_PRIVATE_KEY_PEM
     if not private_key:
         # Generate a test-only RSA key pair inline (insecure, for tests only)
-        from cryptography.hazmat.primitives.asymmetric import rsa
-        from cryptography.hazmat.primitives import serialization
         from cryptography.hazmat.backends import default_backend
+        from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric import rsa
 
         key = rsa.generate_private_key(
             public_exponent=65537,

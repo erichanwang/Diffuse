@@ -10,7 +10,7 @@ from diffuse.api.schemas import (
     PricingRequest,
     PricingResponse,
 )
-from diffuse.finance.greeks import compute_all_greeks, _interpolate_u
+from diffuse.finance.greeks import _interpolate_u, compute_all_greeks
 from diffuse.finance.payoffs import (
     american_put_apply_constraint,
     european_call_ic,
@@ -125,7 +125,7 @@ async def price_option(request: PricingRequest) -> PricingResponse:
             courant_number=round(courant, 6),
         )
 
-    except ValueError as e:
+    except ValueError:
         logger.error("Solver error", exc_info=True)
         raise
     except Exception as e:

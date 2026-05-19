@@ -8,9 +8,9 @@ from typing import Literal
 
 import numpy as np
 
-from diffuse.solver.grid import UniformGrid
-from diffuse.solver.schemes import ftcs_step, btcs_step, cn_step
 from diffuse.solver.boundary import DirichletBC, NeumannBC
+from diffuse.solver.grid import UniformGrid
+from diffuse.solver.schemes import btcs_step, cn_step, ftcs_step
 
 SchemeStr = Literal["cn", "ftcs", "btcs"]
 

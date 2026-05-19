@@ -3,7 +3,7 @@
 Provides Dirichlet (fixed-value) and Neumann (zero-derivative) boundary conditions.
 """
 
-from typing import Callable
+from collections.abc import Callable
 
 import numpy as np
 

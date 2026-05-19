@@ -3,15 +3,12 @@
 import asyncio
 import json
 import logging
-import sys
 from typing import Any
 
 import click
-import numpy as np
 
 from diffuse.finance.greeks import (
     _interpolate_u,
-    _price_european_call,
     compute_all_greeks,
 )
 from diffuse.finance.payoffs import (
@@ -222,7 +219,7 @@ def price_cmd(
             click.echo(f"\n  Price: {output['price']:.10f}")
 
             if with_greeks and "greeks" in output:
-                click.echo(f"\n  Greeks:")
+                click.echo("\n  Greeks:")
                 for name, val in output["greeks"].items():
                     click.echo(f"    {name:>6s}: {val:.10f}")
             click.echo()
@@ -365,7 +362,7 @@ def markets_list(limit: int, topic: str | None, as_json: bool) -> None:
         if as_json:
             click.echo(json.dumps(results, indent=2))
         else:
-            label = f"Recent Markets" if not topic else f"Markets (topic: {topic})"
+            label = "Recent Markets" if not topic else f"Markets (topic: {topic})"
             click.echo(f"\n  {label}")
             click.echo(f"  {'─' * 60}")
             for i, m in enumerate(results, 1):
@@ -421,7 +418,7 @@ def markets_show(market_id: str, as_json: bool) -> None:
             click.echo(f"  Data points: {len(series)}")
 
             if fit:
-                click.echo(f"\n  Diffusion Model Fit (log-odds):")
+                click.echo("\n  Diffusion Model Fit (log-odds):")
                 click.echo(f"    μ (drift):   {fit['mu']:.8f}")
                 click.echo(f"    σ (vol):     {fit['sigma']:.8f}")
                 click.echo(f"    R²:          {fit['r_squared']:.4f}")

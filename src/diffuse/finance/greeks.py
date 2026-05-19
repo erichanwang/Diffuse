@@ -9,16 +9,16 @@ from typing import Any
 
 import numpy as np
 
-from diffuse.solver.grid import UniformGrid
-from diffuse.solver.solver import HeatSolver
-from diffuse.solver.boundary import NeumannBC
+from diffuse.finance.payoffs import european_call_ic
 from diffuse.finance.transform import (
     bs_to_heat_params,
     spot_to_x,
     time_to_tau,
     u_to_price,
 )
-from diffuse.finance.payoffs import european_call_ic
+from diffuse.solver.boundary import NeumannBC
+from diffuse.solver.grid import UniformGrid
+from diffuse.solver.solver import HeatSolver
 
 
 def delta(
