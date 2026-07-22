@@ -335,7 +335,7 @@ export default function App() {
             </span>
           </div>
           <span className="text-[10px] text-terminal-muted font-mono">
-            {trades.length} trades
+            {trades.length} pricing runs
           </span>
         </div>
       </header>
@@ -581,7 +581,7 @@ export default function App() {
               <div className="flex items-center gap-2">
                 <span className="w-1 h-3 rounded-full bg-trade-green/60" />
                 <h2 className="text-[10px] uppercase tracking-[0.2em] text-terminal-muted font-medium">
-                  Trade History
+                  Pricing History
                 </h2>
               </div>
               {trades.length > 0 && (
@@ -614,7 +614,7 @@ export default function App() {
             <div className="flex items-center gap-2 mb-2">
               <span className="w-1 h-3 rounded-full bg-terminal-muted/50" />
               <h2 className="text-[10px] uppercase tracking-[0.2em] text-terminal-muted font-medium">
-                Trade Log
+                Pricing Log
               </h2>
             </div>
             <div className="max-h-[160px] overflow-y-auto">

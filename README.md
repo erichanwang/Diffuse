@@ -1,10 +1,10 @@
 # diffuse
 
-**Quantitative Finance Engine** — Heat Equation PDE Option Pricing & Prediction Market Analysis
+**Quantitative Finance Engine** — Heat Equation PDE Option Pricing & Prediction Market Data
 
-Diffuse prices European, American, and barrier options by solving the **Black-Scholes PDE** via a transformation to the **heat equation**. It then applies finite-difference numerical schemes (Crank-Nicolson, FTCS, BTCS) to compute prices, full Greeks, and 3D price surfaces. Includes a trader-style web UI, REST API, WebSocket streaming, CLI, and Docker deployment.
+Diffuse prices European, American, and barrier options by solving the **Black-Scholes PDE** via a transformation to the **heat equation**. It then applies finite-difference numerical schemes (Crank-Nicolson, FTCS, BTCS) to compute prices, full Greeks, and 3D price surfaces. Includes a pricing web UI, REST API, WebSocket streaming, CLI, and Docker deployment.
 
-**Extends to prediction markets:** Fits drift-diffusion models to probability time series from Manifold Markets and Polymarket to detect mispricing and arbitrage opportunities.
+Diffuse also provides public API clients for Manifold Markets and Polymarket market data.
 
 ## Features
 
@@ -13,11 +13,11 @@ Diffuse prices European, American, and barrier options by solving the **Black-Sc
 | **Option Pricing** | European calls/puts, American puts (early exercise), Barrier (knock-out) options |
 | **Numerical Methods** | Crank-Nicolson (2nd-order, default), BTCS (implicit), FTCS (explicit) |
 | **Risk Analytics** | Full Greeks — Delta, Gamma, Theta, Vega, Rho via finite differences |
-| **Visualization** | 3D Interactive price surface (strike × maturity), trade history chart |
-| **Live Trading UI** | React + Tailwind terminal-style dashboard with WebSocket streaming |
-| **Prediction Markets** | Manifold Markets & Polymarket API clients with diffusion arbitrage scanning |
+| **Visualization** | 3D Interactive price surface (strike × maturity), pricing history chart |
+| **Pricing UI** | React + Tailwind terminal-style dashboard with WebSocket streaming |
+| **Prediction Markets** | Manifold Markets & Polymarket API clients with normalized probability history |
 | **API** | FastAPI REST with RS256 JWT auth, auto-generated Swagger docs |
-| **CLI** | Click-based command-line interface for batch pricing and market analysis |
+| **CLI** | Click-based command-line interface for batch pricing and market-data inspection |
 | **Deployment** | Docker Compose (nginx + API + Postgres + Redis) |
 
 ---
@@ -208,7 +208,6 @@ src/diffuse/
 ├── markets/         # Manifold Markets & Polymarket API clients
 │   ├── manifold.py  #   → api.manifold.markets/v0
 │   ├── polymarket.py #  → clob.polymarket.com
-│   └── arb.py       #   → cross-platform arbitrage scanner
 ├── api/             # FastAPI (routes, auth, audit, WebSocket)
 ├── cli/             # Click CLI
 └── config.py        # Environment config
@@ -239,7 +238,7 @@ BS params → heat transform → initial condition → PDE solve → inverse tra
 ### Prediction Market Pipeline
 
 ```
-Market API → probability series → log-odds transform → diffusion model fit → mispricing detection
+Market API → response parsing → normalized probability history
 ```
 
 ---

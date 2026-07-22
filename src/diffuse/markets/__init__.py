@@ -1,10 +1,8 @@
-"""Markets package — Prediction market API clients and arbitrage detection.
+"""Prediction-market API clients.
 
 Provides async clients for:
   - Manifold Markets (manifold.markets)
   - Polymarket (polymarket.com)
-
-Plus cross-market arbitrage scanning using diffusion model fitting.
 """
 
 from diffuse.markets.manifold import ManifoldClient

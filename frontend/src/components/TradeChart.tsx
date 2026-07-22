@@ -21,7 +21,7 @@ export default function TradeChart({ trades }: TradeChartProps) {
           <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
           <polyline points="16 7 22 7 22 13" />
         </svg>
-        <span>Trades will appear here</span>
+        <span>Pricing runs will appear here</span>
       </div>
     );
   }
@@ -104,7 +104,7 @@ export default function TradeChart({ trades }: TradeChartProps) {
                 boxShadow: `0 0 12px ${colorDim}`,
               }}
               formatter={(value: unknown) => [typeof value === "number" ? value.toFixed(6) : String(value ?? ""), "Price"]}
-              labelFormatter={(label: unknown) => `Trade #${String(label ?? "")}`}
+              labelFormatter={(label: unknown) => `Run #${String(label ?? "")}`}
             />
             <Area
               type="monotone"

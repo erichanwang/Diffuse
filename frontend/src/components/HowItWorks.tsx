@@ -223,8 +223,8 @@ const SECTIONS: AlgorithmSection[] = [
   },
   {
     id: "markets",
-    title: "Prediction Markets & Arbitrage",
-    subtitle: "Diffusion models for Manifold & Polymarket",
+    title: "Prediction Market Data",
+    subtitle: "API clients for Manifold & Polymarket",
     icon: "📊",
     content: (
       <div className="space-y-3 text-[11px] leading-relaxed">
@@ -250,16 +250,14 @@ const SECTIONS: AlgorithmSection[] = [
           </div>
         </div>
         <div>
-          <div className="text-[10px] font-semibold text-terminal-bright mb-1">Diffusion Model Arbitrage</div>
+          <div className="text-[10px] font-semibold text-terminal-bright mb-1">Market Data Normalization</div>
           <p className="text-[10px] text-terminal-text">
-            For each market, the engine converts the probability time series to
-            log-odds space, then fits a simple diffusion process:
+            The clients parse public market responses into timestamped probability
+            series sorted in chronological order.
           </p>
-          <MathFormula formula="dx = μ·dt + σ·dW,  where x = ln(p/(1-p))" />
           <p className="text-[10px] text-terminal-text">
-            Markets where the current probability diverges significantly from
-            the model-implied fair value are flagged as potential arbitrage
-            opportunities — a quantitative edge in prediction markets.
+            Manifold bet histories and Polymarket price candles use one normalized
+            representation for inspection and downstream analysis.
           </p>
         </div>
       </div>
@@ -283,14 +281,14 @@ const SECTIONS: AlgorithmSection[] = [
 └── config.py     # Environment config
 
 frontend/
-├── components/   # React trader dashboard
+├── components/   # React pricing dashboard
 └── hooks/        # WebSocket with auto-reconnect`}
           </pre>
         </div>
         <p className="text-[10px] text-terminal-muted">
           The Python backend exposes REST and WebSocket endpoints. The React
-          frontend provides a terminal-styled trader UI with real-time pricing,
-          3D surface plots, and trade history visualization.
+          frontend provides a terminal-styled pricing UI with real-time results,
+          3D surface plots, and pricing history visualization.
         </p>
       </div>
     ),
