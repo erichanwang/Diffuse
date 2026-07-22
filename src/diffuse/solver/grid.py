@@ -18,24 +18,24 @@ class UniformGrid:
         self,
         x_min: float,
         x_max: float,
-        n_x: int,
-        maturity: float,
-        n_t: int,
+        N_x: int,  # noqa: N803
+        T: float,  # noqa: N803
+        N_t: int,  # noqa: N803
     ) -> None:
-        if n_x < 50:
-            raise ValueError(f"N_x must be >= 50, got {n_x}")
-        if n_t < 50:
-            raise ValueError(f"N_t must be >= 50, got {n_t}")
+        if N_x < 50:
+            raise ValueError(f"N_x must be >= 50, got {N_x}")
+        if N_t < 50:
+            raise ValueError(f"N_t must be >= 50, got {N_t}")
         if x_max <= x_min:
             raise ValueError(f"x_max ({x_max}) must be > x_min ({x_min})")
-        if maturity <= 0:
-            raise ValueError(f"T must be > 0, got {maturity}")
+        if T <= 0:
+            raise ValueError(f"T must be > 0, got {T}")
 
         self.x_min = x_min
         self.x_max = x_max
-        self.N_x = n_x
-        self.T = maturity
-        self.N_t = n_t
+        self.N_x = N_x
+        self.T = T
+        self.N_t = N_t
 
     @property
     def dx(self) -> float:

@@ -57,7 +57,7 @@ def _price_option(
     x_range = 6.0
 
     grid = UniformGrid(
-        x_min=-x_range, x_max=x_range, n_x=n_x, maturity=tau_max, n_t=n_t,
+        x_min=-x_range, x_max=x_range, N_x=n_x, T=tau_max, N_t=n_t,
     )
 
     # Initial condition
@@ -206,8 +206,8 @@ def price_cmd(
 
         if with_greeks and option_type in ("european_call", "european_put"):
             greeks = compute_all_greeks(
-                spot=s0, strike=k, r=r, q=q, sigma=sigma,
-                maturity=t, n_x=n_x, n_t=n_t,
+                S0=s0, K=k, r=r, q=q, sigma=sigma,
+                T=t, N_x=n_x, N_t=n_t,
             )
             output["greeks"] = {k: round(v, 10) for k, v in greeks.items()}
 
@@ -270,8 +270,8 @@ def greeks_cmd(
     """
     try:
         greeks = compute_all_greeks(
-            spot=s0, strike=k, r=r, q=q, sigma=sigma,
-            maturity=t, n_x=n_x, n_t=n_t,
+            S0=s0, K=k, r=r, q=q, sigma=sigma,
+            T=t, N_x=n_x, N_t=n_t,
         )
 
         if as_json:

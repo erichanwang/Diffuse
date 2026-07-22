@@ -51,14 +51,14 @@ async def compute_surface(request: SurfaceRequest) -> SurfaceResponse:
         for strike in strikes:
             try:
                 params = bs_to_heat_params(
-                    strike=strike, r=request.r, q=request.q,
-                    sigma=request.sigma, maturity=maturity,
+                    K=strike, r=request.r, q=request.q,
+                    sigma=request.sigma, T=maturity,
                 )
                 tau_max = (request.sigma ** 2) * maturity / 2.0
                 x_range = 6.0
                 grid = UniformGrid(
                     x_min=-x_range, x_max=x_range,
-                    n_x=request.N_x, maturity=tau_max, n_t=request.N_t,
+                    N_x=request.N_x, T=tau_max, N_t=request.N_t,
                 )
 
                 if is_call:

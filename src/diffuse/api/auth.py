@@ -7,7 +7,7 @@ Never loads keys from files in the repository.
 from typing import Any, cast
 
 from fastapi import HTTPException, Request
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi.security import HTTPBearer
 from jose import JWTError, jwt
 
 from diffuse.config import settings
@@ -60,10 +60,10 @@ class JWTBearer(HTTPBearer):
     def __init__(self, auto_error: bool = True):
         super().__init__(auto_error=auto_error)
 
-    async def __call__(
+    async def __call__(  # type: ignore[override]
         self, request: Request
-    ) -> HTTPAuthorizationCredentials | None:
-        """Verify the JWT token and return its bearer credentials."""
+    ) -> dict[str, Any]:
+        """Verify the JWT token and return its decoded claims."""
         credentials = await super().__call__(request)
 
         if credentials is None:
@@ -74,10 +74,9 @@ class JWTBearer(HTTPBearer):
 
         token = credentials.credentials
         try:
-            _verify_token(token)
+            return _verify_token(token)
         except JWTVerificationError as exc:
             raise HTTPException(
                 status_code=exc.status_code,
                 detail=str(exc),
             ) from exc
-        return credentials

@@ -17,7 +17,7 @@ class TestTransform:
 
     def test_basic_params(self):
         params = bs_to_heat_params(
-            strike=100, r=0.05, q=0.0, sigma=0.2, maturity=1.0
+            K=100, r=0.05, q=0.0, sigma=0.2, T=1.0
         )
         assert "alpha" in params
         assert "beta" in params
@@ -51,7 +51,7 @@ class TestTransform:
     def test_roundtrip_transform(self):
         """u_to_price(price_to_u(C)) should give back C."""
         params = bs_to_heat_params(
-            strike=100, r=0.05, q=0.0, sigma=0.2, maturity=1.0
+            K=100, r=0.05, q=0.0, sigma=0.2, T=1.0
         )
         x = 0.0
         tau = 0.01
@@ -65,7 +65,7 @@ class TestTransform:
     def test_price_to_u_atm(self):
         """At the money, x=0: u = C/K * exp(-beta*tau)."""
         params = bs_to_heat_params(
-            strike=100, r=0.05, q=0.0, sigma=0.2, maturity=1.0
+            K=100, r=0.05, q=0.0, sigma=0.2, T=1.0
         )
         price = 10.0
         x = 0.0

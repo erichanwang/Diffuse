@@ -1,9 +1,12 @@
 """Integration tests for the /price API endpoint."""
 
 
+import pytest
+from fastapi import Request
 from fastapi.testclient import TestClient
 from jose import jwt
 
+from diffuse.api.auth import JWTBearer
 from diffuse.api.main import app
 from diffuse.config import settings
 
@@ -78,6 +81,22 @@ class TestAuthRequired:
             },
         )
         assert response.status_code == 401
+
+    @pytest.mark.asyncio
+    async def test_jwt_bearer_returns_decoded_claims(self):
+        token = _make_token()
+        request = Request(
+            {
+                "type": "http",
+                "method": "GET",
+                "path": "/",
+                "headers": [(b"authorization", f"Bearer {token}".encode())],
+            }
+        )
+
+        claims = await JWTBearer()(request)
+
+        assert claims["sub"] == "test-user"
 
 
 class TestInputValidation:

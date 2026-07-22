@@ -122,13 +122,13 @@ async def websocket_price(ws: WebSocket, token: str = "") -> None:
     def _price_single(req: PricingRequest) -> dict[str, Any]:
         """Price a single option and return the response dict."""
         params = bs_to_heat_params(
-            strike=req.K, r=req.r, q=req.q, sigma=req.sigma, maturity=req.T,
+            K=req.K, r=req.r, q=req.q, sigma=req.sigma, T=req.T,
         )
         tau_max = (req.sigma ** 2) * req.T / 2.0
         x_range = 6.0
         grid = UniformGrid(
             x_min=-x_range, x_max=x_range,
-            n_x=req.N_x, maturity=tau_max, n_t=req.N_t,
+            N_x=req.N_x, T=tau_max, N_t=req.N_t,
         )
 
         if req.option_type == "european_call":
@@ -168,8 +168,8 @@ async def websocket_price(ws: WebSocket, token: str = "") -> None:
         price = float(u_to_price(u_interp, x0, tau0, params))
 
         greeks = compute_all_greeks(
-            spot=req.S0, strike=req.K, r=req.r, q=req.q,
-            sigma=req.sigma, maturity=req.T, n_x=req.N_x, n_t=req.N_t,
+            S0=req.S0, K=req.K, r=req.r, q=req.q,
+            sigma=req.sigma, T=req.T, N_x=req.N_x, N_t=req.N_t,
         )
 
         import uuid

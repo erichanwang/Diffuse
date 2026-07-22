@@ -45,11 +45,11 @@ async def price_option(request: PricingRequest) -> PricingResponse:
     try:
         # Build transform parameters
         params = bs_to_heat_params(
-            strike=request.K,
+            K=request.K,
             r=request.r,
             q=request.q,
             sigma=request.sigma,
-            maturity=request.T,
+            T=request.T,
         )
 
         # Set up spatial grid in log-moneyness space
@@ -59,9 +59,9 @@ async def price_option(request: PricingRequest) -> PricingResponse:
         grid = UniformGrid(
             x_min=-x_range,
             x_max=x_range,
-            n_x=request.N_x,
-            maturity=tau_max,
-            n_t=request.N_t,
+            N_x=request.N_x,
+            T=tau_max,
+            N_t=request.N_t,
         )
 
         # Select initial condition based on option type
@@ -107,14 +107,14 @@ async def price_option(request: PricingRequest) -> PricingResponse:
 
         # Compute Greeks
         greeks = compute_all_greeks(
-            spot=request.S0,
-            strike=request.K,
+            S0=request.S0,
+            K=request.K,
             r=request.r,
             q=request.q,
             sigma=request.sigma,
-            maturity=request.T,
-            n_x=request.N_x,
-            n_t=request.N_t,
+            T=request.T,
+            N_x=request.N_x,
+            N_t=request.N_t,
         )
 
         courant = solver.courant_number

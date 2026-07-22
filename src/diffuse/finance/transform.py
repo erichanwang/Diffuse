@@ -24,11 +24,11 @@ type HeatParams = dict[str, float]
 
 
 def bs_to_heat_params(
-    strike: float,
+    K: float,  # noqa: N803
     r: float,
     q: float,
     sigma: float,
-    maturity: float,
+    T: float,  # noqa: N803
 ) -> HeatParams:
     """Compute the transform parameters mapping BS PDE to the heat equation.
 
@@ -50,23 +50,23 @@ def bs_to_heat_params(
         "alpha": alpha,
         "beta": beta,
         "k": k,
-        "K": strike,
+        "K": K,
         "r": r,
         "q": q,
         "sigma": sigma,
-        "T": maturity,
+        "T": T,
     }
 
 
 @overload
-def spot_to_x(spot: float, strike: float) -> float: ...
+def spot_to_x(S: float, K: float) -> float: ...  # noqa: N803
 
 
 @overload
-def spot_to_x(spot: np.ndarray, strike: float) -> np.ndarray: ...
+def spot_to_x(S: np.ndarray, K: float) -> np.ndarray: ...  # noqa: N803
 
 
-def spot_to_x(spot: float | np.ndarray, strike: float) -> float | np.ndarray:
+def spot_to_x(S: float | np.ndarray, K: float) -> float | np.ndarray:  # noqa: N803
     """Convert spot price to log-moneyness.
 
     x = ln(S / K)
@@ -78,21 +78,19 @@ def spot_to_x(spot: float | np.ndarray, strike: float) -> float | np.ndarray:
     Returns:
         Log-moneyness x (scalar or array).
     """
-    result = np.log(spot / strike)
-    return float(result) if np.isscalar(spot) else np.asarray(result)
+    result = np.log(S / K)
+    return float(result) if np.isscalar(S) else np.asarray(result)
 
 
 @overload
-def time_to_tau(t: float, maturity: float, sigma: float) -> float: ...
+def time_to_tau(t: float, T: float, sigma: float) -> float: ...  # noqa: N803
 
 
 @overload
-def time_to_tau(t: np.ndarray, maturity: float, sigma: float) -> np.ndarray: ...
+def time_to_tau(t: np.ndarray, T: float, sigma: float) -> np.ndarray: ...  # noqa: N803
 
 
-def time_to_tau(
-    t: float | np.ndarray, maturity: float, sigma: float
-) -> float | np.ndarray:
+def time_to_tau(t: float | np.ndarray, T: float, sigma: float) -> float | np.ndarray:  # noqa: N803
     """Convert calendar time to heat-equation time.
 
     tau = sigma² · (T - t) / 2
@@ -105,7 +103,7 @@ def time_to_tau(
     Returns:
         Heat-equation time tau (scalar or array).
     """
-    result = (sigma ** 2) * (maturity - t) / 2.0
+    result = (sigma ** 2) * (T - t) / 2.0
     return float(result) if np.isscalar(t) else np.asarray(result)
 
 
@@ -149,18 +147,21 @@ def u_to_price(
 
 @overload
 def price_to_u(
-    price: float, x: float, tau: float, params: HeatParams
+    C: float, x: float, tau: float, params: HeatParams  # noqa: N803
 ) -> float: ...
 
 
 @overload
 def price_to_u(
-    price: np.ndarray, x: float | np.ndarray, tau: float, params: HeatParams
+    C: np.ndarray,  # noqa: N803
+    x: float | np.ndarray,
+    tau: float,
+    params: HeatParams,
 ) -> np.ndarray: ...
 
 
 def price_to_u(
-    price: float | np.ndarray,
+    C: float | np.ndarray,  # noqa: N803
     x: float | np.ndarray,
     tau: float,
     params: HeatParams,
@@ -181,5 +182,5 @@ def price_to_u(
     alpha = params["alpha"]
     beta = params["beta"]
     strike = params["K"]
-    result = price * np.exp(-alpha * x - beta * tau) / strike
-    return float(result) if np.isscalar(price) and np.isscalar(x) else np.asarray(result)
+    result = C * np.exp(-alpha * x - beta * tau) / strike
+    return float(result) if np.isscalar(C) and np.isscalar(x) else np.asarray(result)

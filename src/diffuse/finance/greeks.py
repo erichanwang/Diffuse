@@ -24,7 +24,7 @@ def delta(
     u_grid: np.ndarray,
     grid: UniformGrid,
     params: HeatParams,
-    spot: float,
+    S0: float,  # noqa: N803
 ) -> float:
     """Compute Delta = dC/dS at S0 from the solution grid.
 
@@ -39,9 +39,9 @@ def delta(
     Returns:
         Delta (dC/dS).
     """
-    h = spot * 0.02  # 2% perturbation in S
-    spot_plus = spot + h
-    spot_minus = spot - h
+    h = S0 * 0.02  # 2% perturbation in S
+    spot_plus = S0 + h
+    spot_minus = S0 - h
 
     price_plus = _price_at_spot(u_grid, grid, params, spot_plus)
     price_minus = _price_at_spot(u_grid, grid, params, spot_minus)
@@ -53,7 +53,7 @@ def gamma(
     u_grid: np.ndarray,
     grid: UniformGrid,
     params: HeatParams,
-    spot: float,
+    S0: float,  # noqa: N803
 ) -> float:
     """Compute Gamma = d²C/dS² at S0 from the solution grid.
 
@@ -68,12 +68,12 @@ def gamma(
     Returns:
         Gamma (d²C/dS²).
     """
-    h = spot * 0.05  # 5% perturbation in S
-    spot_plus = spot + h
-    spot_minus = spot - h
+    h = S0 * 0.05  # 5% perturbation in S
+    spot_plus = S0 + h
+    spot_minus = S0 - h
 
     price_plus = _price_at_spot(u_grid, grid, params, spot_plus)
-    price_now = _price_at_spot(u_grid, grid, params, spot)
+    price_now = _price_at_spot(u_grid, grid, params, S0)
     price_minus = _price_at_spot(u_grid, grid, params, spot_minus)
 
     return (price_plus - 2.0 * price_now + price_minus) / (h ** 2)
@@ -83,7 +83,7 @@ def theta(
     u_grid: np.ndarray,
     grid: UniformGrid,
     params: HeatParams,
-    spot: float,
+    S0: float,  # noqa: N803
 ) -> float:
     """Compute Theta = dC/dt at t=0 from the solution grid.
 
@@ -110,8 +110,8 @@ def theta(
     t_last = calendar_maturity - 2.0 * tau_last / (sigma ** 2)
     t_prev = calendar_maturity - 2.0 * tau_prev / (sigma ** 2)
 
-    price_last = _price_at_spot(u_grid, grid, params, spot)
-    price_prev = _price_at_spot_at_index(u_grid, grid, params, spot, -2, tau_prev)
+    price_last = _price_at_spot(u_grid, grid, params, S0)
+    price_prev = _price_at_spot_at_index(u_grid, grid, params, S0, -2, tau_prev)
 
     # dC/dt in calendar time (t_prev > t_last since tau runs forward)
     # theta = dC/dt where t is calendar time (forward from today)
@@ -123,14 +123,14 @@ def theta(
 
 
 def vega(
-    spot: float,
-    strike: float,
+    S0: float,  # noqa: N803
+    K: float,  # noqa: N803
     r: float,
     q: float,
     sigma: float,
-    maturity: float,
-    n_x: int = 500,
-    n_t: int = 500,
+    T: float,  # noqa: N803
+    N_x: int = 500,  # noqa: N803
+    N_t: int = 500,  # noqa: N803
 ) -> float:
     """Compute Vega = dC/dσ by bumping sigma and re-solving.
 
@@ -149,23 +149,23 @@ def vega(
     """
     bump = 0.01
     price_up, _ = _price_european_call(
-        spot, strike, r, q, sigma + bump, maturity, n_x, n_t
+        S0, K, r, q, sigma + bump, T, N_x, N_t
     )
     price_down, _ = _price_european_call(
-        spot, strike, r, q, sigma - bump, maturity, n_x, n_t
+        S0, K, r, q, sigma - bump, T, N_x, N_t
     )
     return (price_up - price_down) / (2.0 * bump)
 
 
 def rho(
-    spot: float,
-    strike: float,
+    S0: float,  # noqa: N803
+    K: float,  # noqa: N803
     r: float,
     q: float,
     sigma: float,
-    maturity: float,
-    n_x: int = 500,
-    n_t: int = 500,
+    T: float,  # noqa: N803
+    N_x: int = 500,  # noqa: N803
+    N_t: int = 500,  # noqa: N803
 ) -> float:
     """Compute Rho = dC/dr by bumping r and re-solving.
 
@@ -184,23 +184,23 @@ def rho(
     """
     bump = 0.0001
     price_up, _ = _price_european_call(
-        spot, strike, r + bump, q, sigma, maturity, n_x, n_t
+        S0, K, r + bump, q, sigma, T, N_x, N_t
     )
     price_down, _ = _price_european_call(
-        spot, strike, r - bump, q, sigma, maturity, n_x, n_t
+        S0, K, r - bump, q, sigma, T, N_x, N_t
     )
     return (price_up - price_down) / (2.0 * bump)
 
 
 def compute_all_greeks(
-    spot: float,
-    strike: float,
+    S0: float,  # noqa: N803
+    K: float,  # noqa: N803
     r: float,
     q: float,
     sigma: float,
-    maturity: float,
-    n_x: int = 500,
-    n_t: int = 500,
+    T: float,  # noqa: N803
+    N_x: int = 500,  # noqa: N803
+    N_t: int = 500,  # noqa: N803
 ) -> dict[str, float]:
     """Compute all five Greeks for a European call option.
 
@@ -218,14 +218,14 @@ def compute_all_greeks(
         Dict with keys: delta, gamma, theta, vega, rho.
     """
     _, (u_grid, grid, params) = _price_european_call(
-        spot, strike, r, q, sigma, maturity, n_x, n_t
+        S0, K, r, q, sigma, T, N_x, N_t
     )
 
-    d = delta(u_grid, grid, params, spot)
-    g = gamma(u_grid, grid, params, spot)
-    th = theta(u_grid, grid, params, spot)
-    v = vega(spot, strike, r, q, sigma, maturity, n_x, n_t)
-    rh = rho(spot, strike, r, q, sigma, maturity, n_x, n_t)
+    d = delta(u_grid, grid, params, S0)
+    g = gamma(u_grid, grid, params, S0)
+    th = theta(u_grid, grid, params, S0)
+    v = vega(S0, K, r, q, sigma, T, N_x, N_t)
+    rh = rho(S0, K, r, q, sigma, T, N_x, N_t)
 
     return {"delta": d, "gamma": g, "theta": th, "vega": v, "rho": rh}
 
@@ -341,7 +341,7 @@ def _price_european_call(
     tau_max = (sigma ** 2) * maturity / 2.0
     x_range = 6.0
     grid = UniformGrid(
-        x_min=-x_range, x_max=x_range, n_x=n_x, maturity=tau_max, n_t=n_t
+        x_min=-x_range, x_max=x_range, N_x=n_x, T=tau_max, N_t=n_t
     )
 
     u0 = european_call_ic(grid.x_nodes, params)

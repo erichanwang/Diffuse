@@ -63,7 +63,7 @@ def _price_european_call_numerical(
     # Grid uses tau space, not calendar time
     tau_max = (sigma ** 2) * maturity / 2.0
     grid = UniformGrid(
-        x_min=-x_range, x_max=x_range, n_x=n_x, maturity=tau_max, n_t=n_t
+        x_min=-x_range, x_max=x_range, N_x=n_x, T=tau_max, N_t=n_t
     )
     u0 = european_call_ic(grid.x_nodes, params)
     bc = NeumannBC()
@@ -84,7 +84,7 @@ def _price_european_put_numerical(
     x_range = 6.0
     tau_max = (sigma ** 2) * maturity / 2.0
     grid = UniformGrid(
-        x_min=-x_range, x_max=x_range, n_x=n_x, maturity=tau_max, n_t=n_t
+        x_min=-x_range, x_max=x_range, N_x=n_x, T=tau_max, N_t=n_t
     )
     u0 = european_put_ic(grid.x_nodes, params)
     bc = NeumannBC()
@@ -227,7 +227,7 @@ class TestAmericanPut:
         x_range = 6.0
         tau_max = (sigma ** 2) * maturity / 2.0
         grid = UniformGrid(
-            x_min=-x_range, x_max=x_range, n_x=501, maturity=tau_max, n_t=501
+            x_min=-x_range, x_max=x_range, N_x=501, T=tau_max, N_t=501
         )
         u0 = european_put_ic(grid.x_nodes, params)
         bc = NeumannBC()

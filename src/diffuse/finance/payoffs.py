@@ -95,7 +95,7 @@ def american_put_apply_constraint(
 
 
 def barrier_knock_out_bc(
-    barrier_spot: float,
+    barrier_S: float,  # noqa: N803
     params: HeatParams,
 ) -> DirichletBC:
     """Build Dirichlet boundary condition for a knock-out barrier option.
@@ -115,7 +115,7 @@ def barrier_knock_out_bc(
         DirichletBC with u=0 at both boundaries (simplified — the barrier
         is applied at one side depending on up/down type).
     """
-    _ = barrier_spot, params
+    _ = barrier_S, params
     # Both boundaries zero — the barrier constraint is applied at solve time
     # by identifying which side the barrier is on and using the correct BC.
     return DirichletBC(
