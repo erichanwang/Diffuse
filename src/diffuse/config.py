@@ -14,12 +14,6 @@ class Settings(BaseSettings):
     Never hardcode secrets — all values come from the environment.
     """
 
-    # Database
-    DATABASE_URL: str = "sqlite+aiosqlite:///./diffuse.db"
-
-    # Redis
-    REDIS_URL: str = "redis://localhost:6379/0"
-
     # JWT authentication (RS256 asymmetric)
     JWT_PUBLIC_KEY_PEM: str = ""
     JWT_PRIVATE_KEY_PEM: str = ""

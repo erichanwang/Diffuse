@@ -1,10 +1,10 @@
 """Integration tests for the /price API endpoint."""
 
 
+import jwt
 import pytest
 from fastapi import Request
 from fastapi.testclient import TestClient
-from jose import jwt
 
 from diffuse.api.auth import JWTBearer
 from diffuse.api.main import app

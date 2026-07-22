@@ -175,8 +175,6 @@ Set via environment variables or `.env` file:
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `DATABASE_URL` | `sqlite+aiosqlite:///./diffuse.db` | Database URL |
-| `REDIS_URL` | `redis://localhost:6379/0` | Redis URL |
 | `JWT_PUBLIC_KEY_PEM` | *(required)* | RS256 public key |
 | `JWT_PRIVATE_KEY_PEM` | *(required)* | RS256 private key |
 | `ALLOWED_ORIGINS` | `["http://localhost:3000"]` | CORS origins |

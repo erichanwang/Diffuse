@@ -4,11 +4,12 @@ Verifies RS256-signed JWTs using the public key from environment variables.
 Never loads keys from files in the repository.
 """
 
-from typing import Any, cast
+from typing import Any
 
+import jwt
 from fastapi import HTTPException, Request
 from fastapi.security import HTTPBearer
-from jose import JWTError, jwt
+from jwt import InvalidTokenError
 
 from diffuse.config import settings
 
@@ -35,19 +36,18 @@ def _verify_token(token: str) -> dict[str, Any]:
             status_code=500,
         )
     try:
-        payload = jwt.decode(token, public_key, algorithms=[settings.JWT_ALGORITHM])
-    except JWTError as exc:
+        payload = jwt.decode(
+            token,
+            public_key,
+            algorithms=[settings.JWT_ALGORITHM],
+            options={"require": ["sub"]},
+        )
+    except InvalidTokenError as exc:
         raise JWTVerificationError(
             f"Invalid or expired token: {exc}",
             status_code=401,
         ) from exc
-    user_id = payload.get("sub")
-    if user_id is None:
-        raise JWTVerificationError(
-            "Token missing 'sub' claim",
-            status_code=401,
-        )
-    return cast(dict[str, Any], payload)
+    return payload
 
 
 class JWTBearer(HTTPBearer):

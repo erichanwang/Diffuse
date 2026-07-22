@@ -18,7 +18,6 @@ jobs:
       - run: .venv/bin/ruff check src tests
       - run: .venv/bin/mypy src
       - run: .venv/bin/pip-audit
-        continue-on-error: true
 
   frontend:
     runs-on: ubuntu-latest
@@ -36,4 +35,3 @@ jobs:
       - run: npm run build
       - run: npm run lint
       - run: npm audit --audit-level=high
-        continue-on-error: true
