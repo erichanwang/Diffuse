@@ -27,9 +27,11 @@ export function useWebSocket(
   const manualDisconnectRef = useRef(false);
   const reconnectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  apiKeyRef.current = apiKey;
-  baseUrlRef.current = baseUrl;
-  onTradeRef.current = onTrade;
+  useEffect(() => {
+    apiKeyRef.current = apiKey;
+    baseUrlRef.current = baseUrl;
+    onTradeRef.current = onTrade;
+  }, [apiKey, baseUrl, onTrade]);
 
   // Clear any pending reconnect timeout
   const clearReconnectTimeout = useCallback(() => {
@@ -51,7 +53,7 @@ export function useWebSocket(
     setError(null);
   }, [clearReconnectTimeout]);
 
-  const connect = useCallback(() => {
+  const connect = useCallback(function connectSocket() {
     if (!apiKeyRef.current.trim()) return;
     if (wsRef.current?.readyState === WebSocket.OPEN || wsRef.current?.readyState === WebSocket.CONNECTING) return;
 
@@ -102,7 +104,7 @@ export function useWebSocket(
       // Auto-reconnect on unexpected close (uses ref to avoid stale closure)
       if (!manualDisconnectRef.current && event.code !== 1000 && apiKeyRef.current.trim()) {
         reconnectTimeoutRef.current = setTimeout(() => {
-          connect();
+          connectSocket();
         }, 3000);
       }
     };

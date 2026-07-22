@@ -9,7 +9,7 @@ import json
 import logging
 import time
 
-from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.requests import Request
 from starlette.responses import Response
 
@@ -23,7 +23,9 @@ class AuditMiddleware(BaseHTTPMiddleware):
       {timestamp, method, path, user_id, request_body_sha256, response_status, latency_ms}
     """
 
-    async def dispatch(self, request: Request, call_next):
+    async def dispatch(
+        self, request: Request, call_next: RequestResponseEndpoint
+    ) -> Response:
         start_time = time.perf_counter()
 
         # Extract user_id from JWT payload if present

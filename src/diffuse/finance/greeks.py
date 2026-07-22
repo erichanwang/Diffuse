@@ -5,12 +5,11 @@ history u[t_idx, x_idx] using finite differences on the grid and
 bump-and-revalue methods where appropriate.
 """
 
-from typing import Any
-
 import numpy as np
 
 from diffuse.finance.payoffs import european_call_ic
 from diffuse.finance.transform import (
+    HeatParams,
     bs_to_heat_params,
     spot_to_x,
     time_to_tau,
@@ -24,8 +23,8 @@ from diffuse.solver.solver import HeatSolver
 def delta(
     u_grid: np.ndarray,
     grid: UniformGrid,
-    params: dict,
-    S0: float,
+    params: HeatParams,
+    spot: float,
 ) -> float:
     """Compute Delta = dC/dS at S0 from the solution grid.
 
@@ -40,21 +39,21 @@ def delta(
     Returns:
         Delta (dC/dS).
     """
-    h = S0 * 0.02  # 2% perturbation in S
-    S_plus = S0 + h
-    S_minus = S0 - h
+    h = spot * 0.02  # 2% perturbation in S
+    spot_plus = spot + h
+    spot_minus = spot - h
 
-    C_plus = _price_at_S(u_grid, grid, params, S_plus)
-    C_minus = _price_at_S(u_grid, grid, params, S_minus)
+    price_plus = _price_at_spot(u_grid, grid, params, spot_plus)
+    price_minus = _price_at_spot(u_grid, grid, params, spot_minus)
 
-    return (C_plus - C_minus) / (2.0 * h)
+    return (price_plus - price_minus) / (2.0 * h)
 
 
 def gamma(
     u_grid: np.ndarray,
     grid: UniformGrid,
-    params: dict,
-    S0: float,
+    params: HeatParams,
+    spot: float,
 ) -> float:
     """Compute Gamma = d²C/dS² at S0 from the solution grid.
 
@@ -69,22 +68,22 @@ def gamma(
     Returns:
         Gamma (d²C/dS²).
     """
-    h = S0 * 0.05  # 5% perturbation in S
-    S_plus = S0 + h
-    S_minus = S0 - h
+    h = spot * 0.05  # 5% perturbation in S
+    spot_plus = spot + h
+    spot_minus = spot - h
 
-    C_plus = _price_at_S(u_grid, grid, params, S_plus)
-    C0 = _price_at_S(u_grid, grid, params, S0)
-    C_minus = _price_at_S(u_grid, grid, params, S_minus)
+    price_plus = _price_at_spot(u_grid, grid, params, spot_plus)
+    price_now = _price_at_spot(u_grid, grid, params, spot)
+    price_minus = _price_at_spot(u_grid, grid, params, spot_minus)
 
-    return (C_plus - 2.0 * C0 + C_minus) / (h ** 2)
+    return (price_plus - 2.0 * price_now + price_minus) / (h ** 2)
 
 
 def theta(
     u_grid: np.ndarray,
     grid: UniformGrid,
-    params: dict,
-    S0: float,
+    params: HeatParams,
+    spot: float,
 ) -> float:
     """Compute Theta = dC/dt at t=0 from the solution grid.
 
@@ -101,37 +100,37 @@ def theta(
         Theta (dC/dt).
     """
     sigma = params["sigma"]
-    T_calendar = params["T"]
+    calendar_maturity = params["T"]
 
     # Grid indices: -1 = t=0 (today), -2 = one step back in tau (later in calendar)
     tau_last = grid.t_nodes[-1]
     tau_prev = grid.t_nodes[-2]
 
     # Convert tau to calendar time: t = T - 2*tau / sigma^2
-    t_last = T_calendar - 2.0 * tau_last / (sigma ** 2)
-    t_prev = T_calendar - 2.0 * tau_prev / (sigma ** 2)
+    t_last = calendar_maturity - 2.0 * tau_last / (sigma ** 2)
+    t_prev = calendar_maturity - 2.0 * tau_prev / (sigma ** 2)
 
-    C_last = _price_at_S(u_grid, grid, params, S0)
-    C_prev = _price_at_S_at_index(u_grid, grid, params, S0, -2, tau_prev)
+    price_last = _price_at_spot(u_grid, grid, params, spot)
+    price_prev = _price_at_spot_at_index(u_grid, grid, params, spot, -2, tau_prev)
 
     # dC/dt in calendar time (t_prev > t_last since tau runs forward)
     # theta = dC/dt where t is calendar time (forward from today)
     # t_last = today (t=0), t_prev = one step into the future (t > 0)
     # dC/dt = (C_future - C_today) / dt
-    dC_dt = (C_prev - C_last) / (t_prev - t_last)
+    price_derivative = (price_prev - price_last) / (t_prev - t_last)
 
-    return dC_dt
+    return float(price_derivative)
 
 
 def vega(
-    S0: float,
-    K: float,
+    spot: float,
+    strike: float,
     r: float,
     q: float,
     sigma: float,
-    T: float,
-    N_x: int = 500,
-    N_t: int = 500,
+    maturity: float,
+    n_x: int = 500,
+    n_t: int = 500,
 ) -> float:
     """Compute Vega = dC/dσ by bumping sigma and re-solving.
 
@@ -149,20 +148,24 @@ def vega(
         Vega.
     """
     bump = 0.01
-    C_up, _ = _price_european_call(S0, K, r, q, sigma + bump, T, N_x, N_t)
-    C_down, _ = _price_european_call(S0, K, r, q, sigma - bump, T, N_x, N_t)
-    return (C_up - C_down) / (2.0 * bump)
+    price_up, _ = _price_european_call(
+        spot, strike, r, q, sigma + bump, maturity, n_x, n_t
+    )
+    price_down, _ = _price_european_call(
+        spot, strike, r, q, sigma - bump, maturity, n_x, n_t
+    )
+    return (price_up - price_down) / (2.0 * bump)
 
 
 def rho(
-    S0: float,
-    K: float,
+    spot: float,
+    strike: float,
     r: float,
     q: float,
     sigma: float,
-    T: float,
-    N_x: int = 500,
-    N_t: int = 500,
+    maturity: float,
+    n_x: int = 500,
+    n_t: int = 500,
 ) -> float:
     """Compute Rho = dC/dr by bumping r and re-solving.
 
@@ -180,20 +183,24 @@ def rho(
         Rho.
     """
     bump = 0.0001
-    C_up, _ = _price_european_call(S0, K, r + bump, q, sigma, T, N_x, N_t)
-    C_down, _ = _price_european_call(S0, K, r - bump, q, sigma, T, N_x, N_t)
-    return (C_up - C_down) / (2.0 * bump)
+    price_up, _ = _price_european_call(
+        spot, strike, r + bump, q, sigma, maturity, n_x, n_t
+    )
+    price_down, _ = _price_european_call(
+        spot, strike, r - bump, q, sigma, maturity, n_x, n_t
+    )
+    return (price_up - price_down) / (2.0 * bump)
 
 
 def compute_all_greeks(
-    S0: float,
-    K: float,
+    spot: float,
+    strike: float,
     r: float,
     q: float,
     sigma: float,
-    T: float,
-    N_x: int = 500,
-    N_t: int = 500,
+    maturity: float,
+    n_x: int = 500,
+    n_t: int = 500,
 ) -> dict[str, float]:
     """Compute all five Greeks for a European call option.
 
@@ -210,13 +217,15 @@ def compute_all_greeks(
     Returns:
         Dict with keys: delta, gamma, theta, vega, rho.
     """
-    price, (u_grid, grid, params) = _price_european_call(S0, K, r, q, sigma, T, N_x, N_t)
+    _, (u_grid, grid, params) = _price_european_call(
+        spot, strike, r, q, sigma, maturity, n_x, n_t
+    )
 
-    d = delta(u_grid, grid, params, S0)
-    g = gamma(u_grid, grid, params, S0)
-    th = theta(u_grid, grid, params, S0)
-    v = vega(S0, K, r, q, sigma, T, N_x, N_t)
-    rh = rho(S0, K, r, q, sigma, T, N_x, N_t)
+    d = delta(u_grid, grid, params, spot)
+    g = gamma(u_grid, grid, params, spot)
+    th = theta(u_grid, grid, params, spot)
+    v = vega(spot, strike, r, q, sigma, maturity, n_x, n_t)
+    rh = rho(spot, strike, r, q, sigma, maturity, n_x, n_t)
 
     return {"delta": d, "gamma": g, "theta": th, "vega": v, "rho": rh}
 
@@ -258,11 +267,11 @@ def _interpolate_u(
     return float((1.0 - w) * u_slice[idx_lo] + w * u_slice[idx_hi])
 
 
-def _price_at_S(
+def _price_at_spot(
     u_grid: np.ndarray,
     grid: UniformGrid,
-    params: dict,
-    S: float,
+    params: HeatParams,
+    spot: float,
 ) -> float:
     """Extract option price at a given spot price S from the solution grid.
 
@@ -278,17 +287,17 @@ def _price_at_S(
     Returns:
         Option price C(S).
     """
-    x_target = spot_to_x(S, params["K"])
+    x_target = spot_to_x(spot, params["K"])
     u_interp = _interpolate_u(u_grid[-1, :], grid, x_target)
     tau_now = grid.t_nodes[-1]  # tau at today (last time step)
     return float(u_to_price(u_interp, x_target, tau_now, params))
 
 
-def _price_at_S_at_index(
+def _price_at_spot_at_index(
     u_grid: np.ndarray,
     grid: UniformGrid,
-    params: dict,
-    S: float,
+    params: HeatParams,
+    spot: float,
     t_idx: int,
     tau: float,
 ) -> float:
@@ -307,31 +316,33 @@ def _price_at_S_at_index(
     Returns:
         Option price C(S).
     """
-    x_target = spot_to_x(S, params["K"])
+    x_target = spot_to_x(spot, params["K"])
     u_interp = _interpolate_u(u_grid[t_idx, :], grid, x_target)
     return float(u_to_price(u_interp, x_target, tau, params))
 
 
 def _price_european_call(
-    S0: float,
-    K: float,
+    spot: float,
+    strike: float,
     r: float,
     q: float,
     sigma: float,
-    T: float,
-    N_x: int,
-    N_t: int,
-) -> tuple[float, tuple[Any, ...]]:
+    maturity: float,
+    n_x: int,
+    n_t: int,
+) -> tuple[float, tuple[np.ndarray, UniformGrid, HeatParams]]:
     """Price a European call and return (price, (u_grid, grid, params))."""
-    params = bs_to_heat_params(K, r, q, sigma, T)
-    x0 = spot_to_x(S0, K)
+    params = bs_to_heat_params(strike, r, q, sigma, maturity)
+    x0 = spot_to_x(spot, strike)
 
     # Set spatial grid: x in [-5, 5] for typical parameter ranges
     # IMPORTANT: The heat equation operates in tau space, not calendar time.
     # tau_max = sigma^2 * T / 2
-    tau_max = (sigma ** 2) * T / 2.0
+    tau_max = (sigma ** 2) * maturity / 2.0
     x_range = 6.0
-    grid = UniformGrid(x_min=-x_range, x_max=x_range, N_x=N_x, T=tau_max, N_t=N_t)
+    grid = UniformGrid(
+        x_min=-x_range, x_max=x_range, n_x=n_x, maturity=tau_max, n_t=n_t
+    )
 
     u0 = european_call_ic(grid.x_nodes, params)
     bc = NeumannBC()
@@ -339,7 +350,7 @@ def _price_european_call(
     u_grid = solver.solve(u0)
 
     # Price at t=0: tau = sigma^2 * T / 2 = tau_max = grid.T (last time step)
-    tau0 = time_to_tau(0.0, T, sigma)
+    tau0 = time_to_tau(0.0, maturity, sigma)
     u_interp = _interpolate_u(u_grid[-1, :], grid, x0)
     price = float(u_to_price(u_interp, x0, tau0, params))
 

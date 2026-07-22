@@ -127,12 +127,11 @@ export default function SurfacePlot3D({ data, loading, error }: SurfacePlot3DPro
       responsive: true,
     };
 
-    Plotly.newPlot(containerRef.current, [trace], layout, config);
+    const container = containerRef.current;
+    Plotly.newPlot(container, [trace], layout, config);
 
     return () => {
-      if (containerRef.current) {
-        Plotly.purge(containerRef.current);
-      }
+      Plotly.purge(container);
     };
   }, [data]);
 

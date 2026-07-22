@@ -7,10 +7,11 @@ in the transformed u(x, tau) space.
 
 import numpy as np
 
+from diffuse.finance.transform import HeatParams
 from diffuse.solver.boundary import DirichletBC
 
 
-def european_call_ic(x_nodes: np.ndarray, params: dict) -> np.ndarray:
+def european_call_ic(x_nodes: np.ndarray, params: HeatParams) -> np.ndarray:
     """Terminal condition for a European call option in heat space.
 
     At expiry (tau=0, t=T):
@@ -28,10 +29,10 @@ def european_call_ic(x_nodes: np.ndarray, params: dict) -> np.ndarray:
     """
     alpha = params["alpha"]
     intrinsic = np.maximum(np.exp(x_nodes) - 1.0, 0.0)
-    return np.exp(-alpha * x_nodes) * intrinsic
+    return np.asarray(np.exp(-alpha * x_nodes) * intrinsic)
 
 
-def european_put_ic(x_nodes: np.ndarray, params: dict) -> np.ndarray:
+def european_put_ic(x_nodes: np.ndarray, params: HeatParams) -> np.ndarray:
     """Terminal condition for a European put option in heat space.
 
     At expiry (tau=0, t=T):
@@ -49,14 +50,14 @@ def european_put_ic(x_nodes: np.ndarray, params: dict) -> np.ndarray:
     """
     alpha = params["alpha"]
     intrinsic = np.maximum(1.0 - np.exp(x_nodes), 0.0)
-    return np.exp(-alpha * x_nodes) * intrinsic
+    return np.asarray(np.exp(-alpha * x_nodes) * intrinsic)
 
 
 def american_put_apply_constraint(
     u: np.ndarray,
     x_nodes: np.ndarray,
     tau: float,
-    params: dict,
+    params: HeatParams,
 ) -> np.ndarray:
     """Apply the early exercise constraint for an American put.
 
@@ -90,12 +91,12 @@ def american_put_apply_constraint(
     u_intrinsic = np.exp(-alpha * x_nodes) * intrinsic_put
 
     # Simple max projection: early exercise constraint
-    return np.maximum(u, u_intrinsic)
+    return np.asarray(np.maximum(u, u_intrinsic))
 
 
 def barrier_knock_out_bc(
-    barrier_S: float,
-    params: dict,
+    barrier_spot: float,
+    params: HeatParams,
 ) -> DirichletBC:
     """Build Dirichlet boundary condition for a knock-out barrier option.
 
@@ -114,6 +115,7 @@ def barrier_knock_out_bc(
         DirichletBC with u=0 at both boundaries (simplified — the barrier
         is applied at one side depending on up/down type).
     """
+    _ = barrier_spot, params
     # Both boundaries zero — the barrier constraint is applied at solve time
     # by identifying which side the barrier is on and using the correct BC.
     return DirichletBC(

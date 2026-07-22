@@ -9,7 +9,7 @@ Provides async methods for fetching markets, prices, order books, and
 analysing probability time series via diffusion models.
 """
 
-from typing import Any
+from typing import Any, cast
 
 import httpx
 import numpy as np
@@ -65,7 +65,7 @@ class PolymarketClient:
                 f"{self.gamma_base_url}/markets", params=params
             )
             resp.raise_for_status()
-            return resp.json()
+            return cast(list[dict[str, Any]], resp.json())
 
     async def get_market(self, market_id: str) -> dict[str, Any]:
         """Fetch a single market by its condition ID.
@@ -83,7 +83,7 @@ class PolymarketClient:
                 f"{self.gamma_base_url}/markets/{market_id}"
             )
             resp.raise_for_status()
-            return resp.json()
+            return cast(dict[str, Any], resp.json())
 
     async def search_markets(
         self, query: str, limit: int = 20
@@ -105,7 +105,7 @@ class PolymarketClient:
                 params={"search": query, "limit": limit},
             )
             resp.raise_for_status()
-            return resp.json()
+            return cast(list[dict[str, Any]], resp.json())
 
     async def get_events(
         self, limit: int = 20, offset: int = 0
@@ -127,7 +127,7 @@ class PolymarketClient:
                 params={"limit": limit, "offset": offset},
             )
             resp.raise_for_status()
-            return resp.json()
+            return cast(list[dict[str, Any]], resp.json())
 
     # ------------------------------------------------------------------
     # CLOB API — pricing & order book
@@ -153,7 +153,7 @@ class PolymarketClient:
                 params={"token_id": token_id, "side": side},
             )
             resp.raise_for_status()
-            return resp.json()
+            return cast(dict[str, Any], resp.json())
 
     async def get_order_book(
         self, token_id: str, depth: int = 10
@@ -175,7 +175,7 @@ class PolymarketClient:
                 params={"token_id": token_id, "depth": depth},
             )
             resp.raise_for_status()
-            return resp.json()
+            return cast(dict[str, Any], resp.json())
 
     async def get_midpoint_price(self, token_id: str) -> float | None:
         """Compute the midpoint price from the order book.
@@ -234,7 +234,7 @@ class PolymarketClient:
                 },
             )
             resp.raise_for_status()
-            return resp.json()
+            return cast(list[dict[str, Any]], resp.json())
 
     # ------------------------------------------------------------------
     # Probability series & diffusion fitting
@@ -315,9 +315,9 @@ class PolymarketClient:
 
         # OLS regression: dx = mu * dt + sigma * dW
         y = dx_valid / np.sqrt(dt_valid)  # dx / sqrt(dt)
-        X = np.sqrt(dt_valid).reshape(-1, 1)  # sqrt(dt)
+        x = np.sqrt(dt_valid).reshape(-1, 1)  # sqrt(dt)
 
-        mu, residuals, _rank, _singular = np.linalg.lstsq(X, y, rcond=None)
+        mu, residuals, _rank, _singular = np.linalg.lstsq(x, y, rcond=None)
         mu = float(mu[0])
         sigma = float(np.std(residuals)) if len(residuals) > 1 else 0.0
 

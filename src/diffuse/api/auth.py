@@ -4,6 +4,8 @@ Verifies RS256-signed JWTs using the public key from environment variables.
 Never loads keys from files in the repository.
 """
 
+from typing import Any, cast
+
 from fastapi import HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError, jwt
@@ -19,7 +21,7 @@ class JWTVerificationError(Exception):
         self.status_code = status_code
 
 
-def _verify_token(token: str) -> dict:
+def _verify_token(token: str) -> dict[str, Any]:
     """Verify a raw JWT token string and return decoded claims.
 
     Used by both HTTP middleware and WebSocket endpoints.
@@ -45,7 +47,7 @@ def _verify_token(token: str) -> dict:
             "Token missing 'sub' claim",
             status_code=401,
         )
-    return payload
+    return cast(dict[str, Any], payload)
 
 
 class JWTBearer(HTTPBearer):
@@ -58,11 +60,11 @@ class JWTBearer(HTTPBearer):
     def __init__(self, auto_error: bool = True):
         super().__init__(auto_error=auto_error)
 
-    async def __call__(self, request: Request) -> dict:
-        """Verify the JWT token and return the decoded claims."""
-        credentials: HTTPAuthorizationCredentials | None = await super().__call__(
-            request
-        )
+    async def __call__(
+        self, request: Request
+    ) -> HTTPAuthorizationCredentials | None:
+        """Verify the JWT token and return its bearer credentials."""
+        credentials = await super().__call__(request)
 
         if credentials is None:
             raise HTTPException(
@@ -72,9 +74,10 @@ class JWTBearer(HTTPBearer):
 
         token = credentials.credentials
         try:
-            return _verify_token(token)
+            _verify_token(token)
         except JWTVerificationError as exc:
             raise HTTPException(
                 status_code=exc.status_code,
                 detail=str(exc),
             ) from exc
+        return credentials

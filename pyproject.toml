@@ -7,7 +7,7 @@ name = "diffuse"
 version = "1.0.0"
 description = "Quantitative finance engine using heat equation PDE solvers"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 license = {text = "Proprietary"}
 authors = [
     {name = "Quant Engineering"}
@@ -16,8 +16,6 @@ keywords = ["finance", "options", "pde", "heat-equation", "quantitative-finance"
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Financial and Insurance Industry",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
 ]
 
@@ -58,13 +56,13 @@ where = ["src"]
 
 [tool.ruff]
 line-length = 100
-target-version = "py310"
+target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "N", "W", "UP"]
 
 [tool.mypy]
-python_version = "3.10"
+python_version = "3.12"
 strict = true
 ignore_missing_imports = true
 

@@ -76,13 +76,13 @@ function useOptionPricing(apiKey: string, baseUrl: string, useWs: boolean) {
   const apiKeyRef = useRef(apiKey);
   const baseUrlRef = useRef(baseUrl);
   const paramsRef = useRef(params);
-  apiKeyRef.current = apiKey;
-  baseUrlRef.current = baseUrl;
-  paramsRef.current = params;
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const paramsRefForTrade = useRef(params);
-  paramsRefForTrade.current = params;
+  useEffect(() => {
+    apiKeyRef.current = apiKey;
+    baseUrlRef.current = baseUrl;
+    paramsRef.current = params;
+  }, [apiKey, baseUrl, params]);
 
   const addTrade = useCallback(
     (data: PricingResponse) => {
@@ -91,7 +91,7 @@ function useOptionPricing(apiKey: string, baseUrl: string, useWs: boolean) {
       const trade: TradeRecord = {
         id: data.request_id || generateId(),
         timestamp: Date.now(),
-        params: { ...paramsRefForTrade.current },
+        params: { ...paramsRef.current },
         result: data,
       };
       setTrades((prev) => {
@@ -207,24 +207,19 @@ function useSurface(apiKey: string, baseUrl: string) {
   const [surfaceLoading, setSurfaceLoading] = useState(false);
   const [surfaceError, setSurfaceError] = useState<string | null>(null);
 
-  const apiKeyRef = useRef(apiKey);
-  const baseUrlRef = useRef(baseUrl);
-  apiKeyRef.current = apiKey;
-  baseUrlRef.current = baseUrl;
-
   const computeSurface = useCallback(async () => {
-    if (!apiKeyRef.current.trim()) {
+    if (!apiKey.trim()) {
       setSurfaceError("API key required");
       return;
     }
     setSurfaceLoading(true);
     setSurfaceError(null);
     try {
-      const response = await fetch(`${baseUrlRef.current}/surface`, {
+      const response = await fetch(`${baseUrl}/surface`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKeyRef.current}`,
+          Authorization: `Bearer ${apiKey}`,
         },
         body: JSON.stringify(surfaceReq),
       });
@@ -241,7 +236,7 @@ function useSurface(apiKey: string, baseUrl: string) {
     } finally {
       setSurfaceLoading(false);
     }
-  }, [surfaceReq]);
+  }, [apiKey, baseUrl, surfaceReq]);
 
   return {
     surfaceReq,

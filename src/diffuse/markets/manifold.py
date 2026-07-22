@@ -7,7 +7,7 @@ Provides async methods for fetching markets, bets, and analyzing
 prediction-market probability time series via diffusion models.
 """
 
-from typing import Any
+from typing import Any, cast
 
 import httpx
 import numpy as np
@@ -52,7 +52,7 @@ class ManifoldClient:
         async with httpx.AsyncClient(timeout=self.timeout) as client:
             resp = await client.get(f"{self.base_url}/markets", params=params)
             resp.raise_for_status()
-            return resp.json()
+            return cast(list[dict[str, Any]], resp.json())
 
     async def get_market(self, market_id: str) -> dict[str, Any]:
         """Fetch full market detail including probability history.
@@ -68,7 +68,7 @@ class ManifoldClient:
         async with httpx.AsyncClient(timeout=self.timeout) as client:
             resp = await client.get(f"{self.base_url}/market/{market_id}")
             resp.raise_for_status()
-            return resp.json()
+            return cast(dict[str, Any], resp.json())
 
     async def get_market_bets(self, market_id: str) -> list[dict[str, Any]]:
         """Fetch full bet history for a market.
@@ -87,7 +87,7 @@ class ManifoldClient:
                 params={"contractId": market_id},
             )
             resp.raise_for_status()
-            return resp.json()
+            return cast(list[dict[str, Any]], resp.json())
 
     async def search_markets(
         self, query: str, limit: int = 20
@@ -109,7 +109,7 @@ class ManifoldClient:
                 params={"term": query, "limit": limit},
             )
             resp.raise_for_status()
-            return resp.json()
+            return cast(list[dict[str, Any]], resp.json())
 
     async def get_probability_series(
         self, market_id: str
@@ -191,10 +191,10 @@ class ManifoldClient:
         # Standardize: dx/sqrt(dt) = mu * sqrt(dt) + eta, eta ~ N(0, sigma^2)
 
         y = dx_valid / np.sqrt(dt_valid)  # dx / sqrt(dt)
-        X = np.sqrt(dt_valid).reshape(-1, 1)  # sqrt(dt)
+        x = np.sqrt(dt_valid).reshape(-1, 1)  # sqrt(dt)
 
         # Solve: y = mu * X + eta
-        mu, residuals, rank, singular = np.linalg.lstsq(X, y, rcond=None)
+        mu, residuals, rank, singular = np.linalg.lstsq(x, y, rcond=None)
 
         mu = float(mu[0])
         sigma = float(np.std(residuals)) if len(residuals) > 1 else 0.0

@@ -13,8 +13,8 @@ class TestGreeks:
     def greeks(self):
         """Compute Greeks for a standard European call."""
         return compute_all_greeks(
-            S0=100, K=100, r=0.05, q=0.0, sigma=0.2, T=1.0,
-            N_x=500, N_t=500,
+            spot=100, strike=100, r=0.05, q=0.0, sigma=0.2, maturity=1.0,
+            n_x=500, n_t=500,
         )
 
     def test_delta_call_between_0_and_1(self, greeks):
@@ -26,8 +26,8 @@ class TestGreeks:
         """Delta of a put should be between -1 and 0."""
         # Price a put via put-call parity
         greeks_call = compute_all_greeks(
-            S0=100, K=100, r=0.05, q=0.0, sigma=0.2, T=1.0,
-            N_x=500, N_t=500,
+            spot=100, strike=100, r=0.05, q=0.0, sigma=0.2, maturity=1.0,
+            n_x=500, n_t=500,
         )
         put_delta = greeks_call["delta"] - np.exp(-0.0 * 1.0)  # delta_put = delta_call - e^(-qT)
         assert -1.0 < put_delta < 0.0, f"Expected -1 < put_delta < 0, got {put_delta}"

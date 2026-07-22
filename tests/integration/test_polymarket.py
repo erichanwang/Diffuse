@@ -1,8 +1,8 @@
 """Integration tests for Polymarket API client."""
 
-import asyncio
-
 import pytest
+import respx
+from httpx import Response
 
 from diffuse.markets.polymarket import PolymarketClient
 
@@ -31,10 +31,6 @@ class TestPolymarketClient:
     @pytest.mark.asyncio
     async def test_get_midpoint_price_no_order_book(self):
         """Should return None when order book is empty."""
-        import httpx
-        import respx
-        from httpx import Response
-
         client = PolymarketClient()
 
         with respx.mock:
@@ -49,10 +45,6 @@ class TestPolymarketClient:
     @pytest.mark.asyncio
     async def test_get_midpoint_price_with_bids_only(self):
         """Should return best bid when no asks available."""
-        import httpx
-        import respx
-        from httpx import Response
-
         client = PolymarketClient()
 
         with respx.mock:
@@ -72,10 +64,6 @@ class TestPolymarketClient:
     @pytest.mark.asyncio
     async def test_get_midpoint_price_midpoint(self):
         """Should compute correct midpoint from best bid and ask."""
-        import httpx
-        import respx
-        from httpx import Response
-
         client = PolymarketClient()
 
         with respx.mock:
@@ -98,10 +86,6 @@ class TestPolymarketClient:
     @pytest.mark.asyncio
     async def test_get_midpoint_price_http_error(self):
         """Should return None on HTTP error."""
-        import httpx
-        import respx
-        from httpx import Response
-
         client = PolymarketClient()
 
         with respx.mock:
@@ -182,10 +166,6 @@ class TestPolymarketProbabilitySeries:
     @pytest.mark.asyncio
     async def test_get_probability_series_empty_history(self):
         """When price history request fails, should return empty list."""
-        import httpx
-        import respx
-        from httpx import Response
-
         client = PolymarketClient()
 
         with respx.mock:
@@ -200,10 +180,6 @@ class TestPolymarketProbabilitySeries:
     @pytest.mark.asyncio
     async def test_get_probability_series_returns_sorted(self):
         """Probability series should be sorted by timestamp."""
-        import httpx
-        import respx
-        from httpx import Response
-
         client = PolymarketClient()
 
         candles = [
@@ -227,10 +203,6 @@ class TestPolymarketProbabilitySeries:
     @pytest.mark.asyncio
     async def test_get_probability_series_ms_to_s(self):
         """Millisecond timestamps (>= 1e12) should be converted to seconds."""
-        import httpx
-        import respx
-        from httpx import Response
-
         client = PolymarketClient()
 
         candles = [
@@ -250,10 +222,6 @@ class TestPolymarketProbabilitySeries:
     @pytest.mark.asyncio
     async def test_get_probability_series_filters_bad_prices(self):
         """Prices outside [0, 1] should be filtered out."""
-        import httpx
-        import respx
-        from httpx import Response
-
         client = PolymarketClient()
 
         candles = [
@@ -285,10 +253,6 @@ class TestPolymarketFindMispriced:
     @pytest.mark.asyncio
     async def test_missing_market_id(self):
         """Markets without ID should be skipped."""
-        import httpx
-        import respx
-        from httpx import Response
-
         client = PolymarketClient()
 
         markets = [{"question": "Will X happen?", "probability": 0.5}]
@@ -300,10 +264,6 @@ class TestPolymarketFindMispriced:
     @pytest.mark.asyncio
     async def test_missing_probability(self):
         """Markets without probability should be skipped."""
-        import httpx
-        import respx
-        from httpx import Response
-
         client = PolymarketClient()
 
         markets = [{"id": "test_id", "question": "Will X happen?"}]
@@ -315,10 +275,6 @@ class TestPolymarketFindMispriced:
     @pytest.mark.asyncio
     async def test_insufficient_history(self):
         """Markets with insufficient history should be skipped."""
-        import httpx
-        import respx
-        from httpx import Response
-
         client = PolymarketClient()
 
         markets = [{"id": "test_id", "question": "Will X happen?", "probability": 0.5}]

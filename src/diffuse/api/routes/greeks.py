@@ -25,14 +25,14 @@ async def compute_greeks(request: PricingRequest) -> GreeksResponse:
     """
     try:
         greeks = compute_all_greeks(
-            S0=request.S0,
-            K=request.K,
+            spot=request.S0,
+            strike=request.K,
             r=request.r,
             q=request.q,
             sigma=request.sigma,
-            T=request.T,
-            N_x=request.N_x,
-            N_t=request.N_t,
+            maturity=request.T,
+            n_x=request.N_x,
+            n_t=request.N_t,
         )
         return GreeksResponse(**greeks)
     except ValueError:

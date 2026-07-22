@@ -24,7 +24,7 @@ class HeatSolver:
         bc: Boundary condition object with an apply(u, tau) method.
 
     Example:
-        grid = UniformGrid(x_min=-5, x_max=5, N_x=500, T=1.0, N_t=500)
+        grid = UniformGrid(x_min=-5, x_max=5, n_x=500, maturity=1.0, n_t=500)
         bc = DirichletBC(lambda tau: 0.0, lambda tau: 0.0)
         solver = HeatSolver(grid, scheme="cn", bc=bc)
         u_history = solver.solve(u_initial)

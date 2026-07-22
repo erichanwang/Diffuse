@@ -47,18 +47,18 @@ async def compute_surface(request: SurfaceRequest) -> SurfaceResponse:
 
     points: list[SurfacePoint] = []
 
-    for T in maturities:
-        for K in strikes:
+    for maturity in maturities:
+        for strike in strikes:
             try:
                 params = bs_to_heat_params(
-                    K=K, r=request.r, q=request.q,
-                    sigma=request.sigma, T=T,
+                    strike=strike, r=request.r, q=request.q,
+                    sigma=request.sigma, maturity=maturity,
                 )
-                tau_max = (request.sigma ** 2) * T / 2.0
+                tau_max = (request.sigma ** 2) * maturity / 2.0
                 x_range = 6.0
                 grid = UniformGrid(
                     x_min=-x_range, x_max=x_range,
-                    N_x=request.N_x, T=tau_max, N_t=request.N_t,
+                    n_x=request.N_x, maturity=tau_max, n_t=request.N_t,
                 )
 
                 if is_call:
@@ -70,16 +70,16 @@ async def compute_surface(request: SurfaceRequest) -> SurfaceResponse:
                 solver = HeatSolver(grid, scheme=request.scheme, bc=bc)
                 u_grid = solver.solve(u0)
 
-                x0 = spot_to_x(request.S0, K)
-                tau0 = time_to_tau(0.0, T, request.sigma)
+                x0 = spot_to_x(request.S0, strike)
+                tau0 = time_to_tau(0.0, maturity, request.sigma)
                 u_interp = _interpolate_u(u_grid[-1, :], grid, x0)
                 price = float(u_to_price(u_interp, x0, tau0, params))
             except Exception:
                 price = None
 
             points.append(SurfacePoint(
-                strike=round(K, 2),
-                maturity=round(T, 4),
+                strike=round(strike, 2),
+                maturity=round(maturity, 4),
                 price=round(price, 6) if price is not None else None,
             ))
 

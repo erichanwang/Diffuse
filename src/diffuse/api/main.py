@@ -11,6 +11,7 @@ Wires together:
 import asyncio
 import json
 import logging
+from typing import Any
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
@@ -72,7 +73,7 @@ app.include_router(surface.router)
 # ---------------------------------------------------------------------------
 
 @app.websocket("/ws/price")
-async def websocket_price(ws: WebSocket, token: str = ""):
+async def websocket_price(ws: WebSocket, token: str = "") -> None:
     """WebSocket endpoint for live option pricing.
 
     Connect with: ws://host:8000/ws/price?token=<jwt>
@@ -90,7 +91,7 @@ async def websocket_price(ws: WebSocket, token: str = ""):
     # Verify JWT token from query param
     from diffuse.api.auth import JWTVerificationError, _verify_token
     try:
-        payload = _verify_token(token)
+        _verify_token(token)
     except JWTVerificationError as e:
         await ws.close(code=4001, reason=str(e))
         return
@@ -118,15 +119,16 @@ async def websocket_price(ws: WebSocket, token: str = ""):
     from diffuse.solver.grid import UniformGrid
     from diffuse.solver.solver import HeatSolver
 
-    def _price_single(req: PricingRequest) -> dict:
+    def _price_single(req: PricingRequest) -> dict[str, Any]:
         """Price a single option and return the response dict."""
         params = bs_to_heat_params(
-            K=req.K, r=req.r, q=req.q, sigma=req.sigma, T=req.T,
+            strike=req.K, r=req.r, q=req.q, sigma=req.sigma, maturity=req.T,
         )
         tau_max = (req.sigma ** 2) * req.T / 2.0
         x_range = 6.0
         grid = UniformGrid(
-            x_min=-x_range, x_max=x_range, N_x=req.N_x, T=tau_max, N_t=req.N_t,
+            x_min=-x_range, x_max=x_range,
+            n_x=req.N_x, maturity=tau_max, n_t=req.N_t,
         )
 
         if req.option_type == "european_call":
@@ -144,6 +146,7 @@ async def websocket_price(ws: WebSocket, token: str = ""):
         else:
             raise ValueError(f"Unsupported option type: {req.option_type}")
 
+        bc: DirichletBC | NeumannBC
         if req.option_type in ("barrier_call", "barrier_put"):
             bc = DirichletBC(lambda tau: 0.0, lambda tau: 0.0)
         else:
@@ -165,8 +168,8 @@ async def websocket_price(ws: WebSocket, token: str = ""):
         price = float(u_to_price(u_interp, x0, tau0, params))
 
         greeks = compute_all_greeks(
-            S0=req.S0, K=req.K, r=req.r, q=req.q,
-            sigma=req.sigma, T=req.T, N_x=req.N_x, N_t=req.N_t,
+            spot=req.S0, strike=req.K, r=req.r, q=req.q,
+            sigma=req.sigma, maturity=req.T, n_x=req.N_x, n_t=req.N_t,
         )
 
         import uuid
@@ -187,7 +190,7 @@ async def websocket_price(ws: WebSocket, token: str = ""):
     try:
         while True:
             raw = await ws.receive_text()
-            req_dict: dict = json.loads(raw)
+            req_dict: dict[str, Any] = json.loads(raw)
             req = PricingRequest(**req_dict)
 
             try:
@@ -206,12 +209,12 @@ async def websocket_price(ws: WebSocket, token: str = ""):
 # ---------------------------------------------------------------------------
 
 @app.get("/health")
-async def health_check() -> dict:
+async def health_check() -> dict[str, str]:
     """Health check endpoint — no auth required."""
     return {"status": "ok", "version": "1.0.0"}
 
 
 @app.get("/metrics")
-async def metrics():
+async def metrics() -> None:
     """Prometheus metrics endpoint — exposed by prometheus-fastapi-instrumentator."""
     pass  # Handled by Instrumentator

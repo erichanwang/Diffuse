@@ -16,18 +16,26 @@ from diffuse.solver.schemes import btcs_step, cn_step, ftcs_step
 from diffuse.solver.solver import HeatSolver
 
 
-def black_scholes_call(S, K, r, q, sigma, T):
+def black_scholes_call(spot, strike, r, q, sigma, maturity):
     """Analytic Black-Scholes European call price."""
-    d1 = (np.log(S / K) + (r - q + 0.5 * sigma**2) * T) / (sigma * np.sqrt(T))
-    d2 = d1 - sigma * np.sqrt(T)
-    return S * np.exp(-q * T) * norm.cdf(d1) - K * np.exp(-r * T) * norm.cdf(d2)
+    d1 = (np.log(spot / strike) + (r - q + 0.5 * sigma**2) * maturity) / (
+        sigma * np.sqrt(maturity)
+    )
+    d2 = d1 - sigma * np.sqrt(maturity)
+    return spot * np.exp(-q * maturity) * norm.cdf(d1) - strike * np.exp(
+        -r * maturity
+    ) * norm.cdf(d2)
 
 
-def black_scholes_put(S, K, r, q, sigma, T):
+def black_scholes_put(spot, strike, r, q, sigma, maturity):
     """Analytic Black-Scholes European put price."""
-    d1 = (np.log(S / K) + (r - q + 0.5 * sigma**2) * T) / (sigma * np.sqrt(T))
-    d2 = d1 - sigma * np.sqrt(T)
-    return K * np.exp(-r * T) * norm.cdf(-d2) - S * np.exp(-q * T) * norm.cdf(-d1)
+    d1 = (np.log(spot / strike) + (r - q + 0.5 * sigma**2) * maturity) / (
+        sigma * np.sqrt(maturity)
+    )
+    d2 = d1 - sigma * np.sqrt(maturity)
+    return strike * np.exp(-r * maturity) * norm.cdf(-d2) - spot * np.exp(
+        -q * maturity
+    ) * norm.cdf(-d1)
 
 
 def _interpolate_u(u_slice, grid, x_target):
@@ -45,36 +53,44 @@ def _interpolate_u(u_slice, grid, x_target):
     return float((1.0 - w) * u_slice[idx_lo] + w * u_slice[idx_hi])
 
 
-def _price_european_call_numerical(S0, K, r, q, sigma, T, scheme="cn", N_x=501, N_t=501):
+def _price_european_call_numerical(
+    spot, strike, r, q, sigma, maturity, scheme="cn", n_x=501, n_t=501
+):
     """Price a European call using the PDE solver."""
-    params = bs_to_heat_params(K, r, q, sigma, T)
-    x0 = spot_to_x(S0, K)
+    params = bs_to_heat_params(strike, r, q, sigma, maturity)
+    x0 = spot_to_x(spot, strike)
     x_range = 6.0
     # Grid uses tau space, not calendar time
-    tau_max = (sigma ** 2) * T / 2.0
-    grid = UniformGrid(x_min=-x_range, x_max=x_range, N_x=N_x, T=tau_max, N_t=N_t)
+    tau_max = (sigma ** 2) * maturity / 2.0
+    grid = UniformGrid(
+        x_min=-x_range, x_max=x_range, n_x=n_x, maturity=tau_max, n_t=n_t
+    )
     u0 = european_call_ic(grid.x_nodes, params)
     bc = NeumannBC()
     solver = HeatSolver(grid, scheme=scheme, bc=bc)
     u_grid = solver.solve(u0)
-    tau0 = time_to_tau(0.0, T, sigma)
+    tau0 = time_to_tau(0.0, maturity, sigma)
     u_interp = _interpolate_u(u_grid[-1, :], grid, x0)
     price = float(u_to_price(u_interp, x0, tau0, params))
     return price, (u_grid, grid, params)
 
 
-def _price_european_put_numerical(S0, K, r, q, sigma, T, scheme="cn", N_x=501, N_t=501):
+def _price_european_put_numerical(
+    spot, strike, r, q, sigma, maturity, scheme="cn", n_x=501, n_t=501
+):
     """Price a European put using the PDE solver."""
-    params = bs_to_heat_params(K, r, q, sigma, T)
-    x0 = spot_to_x(S0, K)
+    params = bs_to_heat_params(strike, r, q, sigma, maturity)
+    x0 = spot_to_x(spot, strike)
     x_range = 6.0
-    tau_max = (sigma ** 2) * T / 2.0
-    grid = UniformGrid(x_min=-x_range, x_max=x_range, N_x=N_x, T=tau_max, N_t=N_t)
+    tau_max = (sigma ** 2) * maturity / 2.0
+    grid = UniformGrid(
+        x_min=-x_range, x_max=x_range, n_x=n_x, maturity=tau_max, n_t=n_t
+    )
     u0 = european_put_ic(grid.x_nodes, params)
     bc = NeumannBC()
     solver = HeatSolver(grid, scheme=scheme, bc=bc)
     u_grid = solver.solve(u0)
-    tau0 = time_to_tau(0.0, T, sigma)
+    tau0 = time_to_tau(0.0, maturity, sigma)
     u_interp = _interpolate_u(u_grid[-1, :], grid, x0)
     price = float(u_to_price(u_interp, x0, tau0, params))
     return price
@@ -159,11 +175,11 @@ class TestBlackScholesAccuracy:
 
     def test_cn_european_call_matches_black_scholes(self):
         """Crank-Nicolson price must be within 0.1% of analytic BS."""
-        S0, K, r, q, sigma, T = 100.0, 100.0, 0.05, 0.0, 0.2, 1.0
+        spot, strike, r, q, sigma, maturity = 100.0, 100.0, 0.05, 0.0, 0.2, 1.0
         price_numerical, _ = _price_european_call_numerical(
-            S0, K, r, q, sigma, T, scheme="cn", N_x=1001, N_t=1001
+            spot, strike, r, q, sigma, maturity, scheme="cn", n_x=1001, n_t=1001
         )
-        price_analytic = black_scholes_call(S0, K, r, q, sigma, T)
+        price_analytic = black_scholes_call(spot, strike, r, q, sigma, maturity)
         rel_error = abs(price_numerical - price_analytic) / price_analytic
         assert rel_error < 0.001, (
             f"CN price {price_numerical:.6f} vs BS {price_analytic:.6f}, "
@@ -172,11 +188,11 @@ class TestBlackScholesAccuracy:
 
     def test_cn_european_put_matches_black_scholes(self):
         """Crank-Nicolson put price must be within 0.1% of analytic BS."""
-        S0, K, r, q, sigma, T = 100.0, 100.0, 0.05, 0.0, 0.2, 1.0
+        spot, strike, r, q, sigma, maturity = 100.0, 100.0, 0.05, 0.0, 0.2, 1.0
         price_numerical = _price_european_put_numerical(
-            S0, K, r, q, sigma, T, scheme="cn", N_x=1001, N_t=1001
+            spot, strike, r, q, sigma, maturity, scheme="cn", n_x=1001, n_t=1001
         )
-        price_analytic = black_scholes_put(S0, K, r, q, sigma, T)
+        price_analytic = black_scholes_put(spot, strike, r, q, sigma, maturity)
         rel_error = abs(price_numerical - price_analytic) / price_analytic
         assert rel_error < 0.001, (
             f"CN put price {price_numerical:.6f} vs BS {price_analytic:.6f}, "
@@ -185,11 +201,13 @@ class TestBlackScholesAccuracy:
 
     def test_put_call_parity(self):
         """C - P = S*exp(-q*T) - K*exp(-r*T) within 0.1%."""
-        S0, K, r, q, sigma, T = 100.0, 100.0, 0.05, 0.0, 0.2, 1.0
-        C_num, _ = _price_european_call_numerical(S0, K, r, q, sigma, T)
-        P_num = _price_european_put_numerical(S0, K, r, q, sigma, T)
-        parity_lhs = C_num - P_num
-        parity_rhs = S0 * np.exp(-q * T) - K * np.exp(-r * T)
+        spot, strike, r, q, sigma, maturity = 100.0, 100.0, 0.05, 0.0, 0.2, 1.0
+        call_price, _ = _price_european_call_numerical(
+            spot, strike, r, q, sigma, maturity
+        )
+        put_price = _price_european_put_numerical(spot, strike, r, q, sigma, maturity)
+        parity_lhs = call_price - put_price
+        parity_rhs = spot * np.exp(-q * maturity) - strike * np.exp(-r * maturity)
         rel_error = abs(parity_lhs - parity_rhs) / abs(parity_rhs)
         assert rel_error < 0.001, (
             f"Put-call parity: C-P={parity_lhs:.6f}, "
@@ -202,13 +220,15 @@ class TestAmericanPut:
 
     def test_american_put_ge_european_put(self):
         """American put price >= European put price for same parameters."""
-        S0, K, r, q, sigma, T = 90.0, 100.0, 0.05, 0.0, 0.3, 1.0
+        spot, strike, r, q, sigma, maturity = 90.0, 100.0, 0.05, 0.0, 0.3, 1.0
 
         # European put
-        params = bs_to_heat_params(K, r, q, sigma, T)
+        params = bs_to_heat_params(strike, r, q, sigma, maturity)
         x_range = 6.0
-        tau_max = (sigma ** 2) * T / 2.0
-        grid = UniformGrid(x_min=-x_range, x_max=x_range, N_x=501, T=tau_max, N_t=501)
+        tau_max = (sigma ** 2) * maturity / 2.0
+        grid = UniformGrid(
+            x_min=-x_range, x_max=x_range, n_x=501, maturity=tau_max, n_t=501
+        )
         u0 = european_put_ic(grid.x_nodes, params)
         bc = NeumannBC()
         solver = HeatSolver(grid, scheme="cn", bc=bc)
@@ -225,8 +245,8 @@ class TestAmericanPut:
             u_am = american_put_apply_constraint(u_am, grid.x_nodes, tau, params)
             u_grid_am[t_idx, :] = u_am
 
-        x0 = spot_to_x(S0, K)
-        tau0 = time_to_tau(0.0, T, sigma)
+        x0 = spot_to_x(spot, strike)
+        tau0 = time_to_tau(0.0, maturity, sigma)
 
         u_eu_interp = _interpolate_u(u_grid_eu[-1, :], grid, x0)
         u_am_interp = _interpolate_u(u_grid_am[-1, :], grid, x0)

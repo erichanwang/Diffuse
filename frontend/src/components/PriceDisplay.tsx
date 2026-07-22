@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import type { PricingResponse } from "../types";
 
 interface PriceDisplayProps {
@@ -30,16 +30,14 @@ function AnimatedPrice({ price, prevPrice }: { price: number; prevPrice: number 
 }
 
 export default function PriceDisplay({ result, loading, error }: PriceDisplayProps) {
-  const [prevPrice, setPrevPrice] = useState<number | null>(null);
-  const [flashKey, setFlashKey] = useState(0);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const [priceHistory, setPriceHistory] = useState<{
+    current: number | null;
+    previous: number | null;
+  }>({ current: null, previous: null });
 
-  useEffect(() => {
-    if (result) {
-      setPrevPrice(result.price);
-      setFlashKey((k) => k + 1);
-    }
-  }, [result?.price]);
+  if (result && result.price !== priceHistory.current) {
+    setPriceHistory({ current: result.price, previous: priceHistory.current });
+  }
 
   if (loading) {
     return (
@@ -91,7 +89,7 @@ export default function PriceDisplay({ result, loading, error }: PriceDisplayPro
   const schemeBadge = schemeColors[result.scheme_used] || "bg-terminal-surface text-terminal-muted border-terminal-border";
 
   return (
-    <div ref={containerRef} key={flashKey} className="animate-price-flash flex items-center justify-center h-full w-full">
+    <div key={result.request_id} className="animate-price-flash flex items-center justify-center h-full w-full">
       <div className="text-center">
         <div className="flex items-center justify-center gap-2 mb-1.5">
           <span className="text-[9px] uppercase tracking-[0.2em] text-terminal-muted font-medium">
@@ -102,7 +100,7 @@ export default function PriceDisplay({ result, loading, error }: PriceDisplayPro
           </span>
         </div>
 
-        <AnimatedPrice price={result.price} prevPrice={prevPrice !== result.price ? prevPrice : null} />
+        <AnimatedPrice price={result.price} prevPrice={priceHistory.previous} />
 
         <div className="flex items-center justify-center gap-3 mt-2">
           <span className="text-[9px] text-terminal-muted font-mono flex items-center gap-1">

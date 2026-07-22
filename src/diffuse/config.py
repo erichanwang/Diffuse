@@ -5,7 +5,7 @@ Uses pydantic-settings (BaseSettings) with .env file support for local dev.
 
 from typing import ClassVar
 
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -38,11 +38,11 @@ class Settings(BaseSettings):
     POLYMARKET_GAMMA_BASE: str = "https://gamma-api.polymarket.com/"
 
     # pydantic-settings configuration
-    model_config: ClassVar[dict] = {
-        "env_file": ".env",
-        "env_file_encoding": "utf-8",
-        "case_sensitive": True,
-    }
+    model_config: ClassVar[SettingsConfigDict] = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        case_sensitive=True,
+    )
 
 
 # Singleton instance

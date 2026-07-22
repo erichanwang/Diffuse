@@ -45,11 +45,11 @@ async def price_option(request: PricingRequest) -> PricingResponse:
     try:
         # Build transform parameters
         params = bs_to_heat_params(
-            K=request.K,
+            strike=request.K,
             r=request.r,
             q=request.q,
             sigma=request.sigma,
-            T=request.T,
+            maturity=request.T,
         )
 
         # Set up spatial grid in log-moneyness space
@@ -59,9 +59,9 @@ async def price_option(request: PricingRequest) -> PricingResponse:
         grid = UniformGrid(
             x_min=-x_range,
             x_max=x_range,
-            N_x=request.N_x,
-            T=tau_max,
-            N_t=request.N_t,
+            n_x=request.N_x,
+            maturity=tau_max,
+            n_t=request.N_t,
         )
 
         # Select initial condition based on option type
@@ -81,6 +81,7 @@ async def price_option(request: PricingRequest) -> PricingResponse:
             raise ValueError(f"Unsupported option type: {request.option_type}")
 
         # Set up boundary conditions
+        bc: DirichletBC | NeumannBC
         if request.option_type in ("barrier_call", "barrier_put"):
             bc = DirichletBC(lambda tau: 0.0, lambda tau: 0.0)
         else:
@@ -106,14 +107,14 @@ async def price_option(request: PricingRequest) -> PricingResponse:
 
         # Compute Greeks
         greeks = compute_all_greeks(
-            S0=request.S0,
-            K=request.K,
+            spot=request.S0,
+            strike=request.K,
             r=request.r,
             q=request.q,
             sigma=request.sigma,
-            T=request.T,
-            N_x=request.N_x,
-            N_t=request.N_t,
+            maturity=request.T,
+            n_x=request.N_x,
+            n_t=request.N_t,
         )
 
         courant = solver.courant_number
@@ -131,4 +132,3 @@ async def price_option(request: PricingRequest) -> PricingResponse:
     except Exception as e:
         logger.error("Unexpected error in pricing", exc_info=True)
         raise ValueError(f"Pricing failed: {e}") from e
-

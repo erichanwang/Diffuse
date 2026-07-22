@@ -61,7 +61,9 @@ class TestAuthRequired:
                 "T": 1.0,
             },
         )
-        assert response.status_code == 401, f"Expected 401, got {response.status_code}: {response.json()}"
+        assert response.status_code == 401, (
+            f"Expected 401, got {response.status_code}: {response.json()}"
+        )
 
     def test_greeks_endpoint_requires_auth(self):
         response = client.post(
@@ -139,7 +141,9 @@ class TestValidRequest:
             },
             headers=self._auth_headers(),
         )
-        assert response.status_code == 200, f"Expected 200, got {response.status_code}: {response.json()}"
+        assert response.status_code == 200, (
+            f"Expected 200, got {response.status_code}: {response.json()}"
+        )
         data = response.json()
         assert "price" in data
         assert "greeks" in data

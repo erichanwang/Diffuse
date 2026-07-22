@@ -3,7 +3,8 @@
 import asyncio
 import json
 import logging
-from typing import Any
+from collections.abc import Coroutine
+from typing import Any, cast
 
 import click
 
@@ -27,7 +28,7 @@ from diffuse.markets.manifold import ManifoldClient
 from diffuse.markets.polymarket import PolymarketClient
 from diffuse.solver.boundary import DirichletBC, NeumannBC
 from diffuse.solver.grid import UniformGrid
-from diffuse.solver.solver import HeatSolver
+from diffuse.solver.solver import HeatSolver, SchemeStr
 
 logger = logging.getLogger(__name__)
 
@@ -39,24 +40,24 @@ OPTION_TYPES = ["european_call", "european_put", "american_put", "barrier_call",
 # ===========================================================================
 
 def _price_option(
-    S0: float,
-    K: float,
+    spot: float,
+    strike: float,
     r: float,
     q: float,
     sigma: float,
-    T: float,
+    maturity: float,
     option_type: str,
     scheme: str = "cn",
-    N_x: int = 501,
-    N_t: int = 501,
+    n_x: int = 501,
+    n_t: int = 501,
 ) -> dict[str, Any]:
     """Price any supported option type and return price + metadata."""
-    params = bs_to_heat_params(K, r, q, sigma, T)
-    tau_max = (sigma ** 2) * T / 2.0
+    params = bs_to_heat_params(strike, r, q, sigma, maturity)
+    tau_max = (sigma ** 2) * maturity / 2.0
     x_range = 6.0
 
     grid = UniformGrid(
-        x_min=-x_range, x_max=x_range, N_x=N_x, T=tau_max, N_t=N_t,
+        x_min=-x_range, x_max=x_range, n_x=n_x, maturity=tau_max, n_t=n_t,
     )
 
     # Initial condition
@@ -68,13 +69,14 @@ def _price_option(
     use_american = option_type == "american_put"
 
     # Boundary conditions
+    bc: DirichletBC | NeumannBC
     if "barrier" in option_type:
         bc = DirichletBC(lambda tau: 0.0, lambda tau: 0.0)
     else:
         bc = NeumannBC()
 
     # Solve
-    solver = HeatSolver(grid, scheme=scheme, bc=bc)
+    solver = HeatSolver(grid, scheme=cast(SchemeStr, scheme), bc=bc)
     u_grid = solver.solve(u0)
 
     # American early-exercise constraint
@@ -86,8 +88,8 @@ def _price_option(
             )
 
     # Extract price via interpolation
-    x0 = spot_to_x(S0, K)
-    tau0 = time_to_tau(0.0, T, sigma)
+    x0 = spot_to_x(spot, strike)
+    tau0 = time_to_tau(0.0, maturity, sigma)
     u_interp = _interpolate_u(u_grid[-1, :], grid, x0)
     price = float(u_to_price(u_interp, x0, tau0, params))
 
@@ -102,7 +104,7 @@ def _price_option(
     }
 
 
-def _run_async(coro):
+def _run_async[T](coro: Coroutine[Any, Any, T]) -> T:
     """Run an async coroutine from sync Click command."""
     return asyncio.run(coro)
 
@@ -191,8 +193,8 @@ def price_cmd(
             raise click.BadParameter(f"Sigma must be positive, got {sigma}", param_hint="--sigma")
 
         result = _price_option(
-            S0=s0, K=k, r=r, q=q, sigma=sigma, T=t,
-            option_type=option_type, scheme=scheme, N_x=n_x, N_t=n_t,
+            spot=s0, strike=k, r=r, q=q, sigma=sigma, maturity=t,
+            option_type=option_type, scheme=scheme, n_x=n_x, n_t=n_t,
         )
 
         output: dict[str, Any] = {
@@ -204,7 +206,8 @@ def price_cmd(
 
         if with_greeks and option_type in ("european_call", "european_put"):
             greeks = compute_all_greeks(
-                S0=s0, K=k, r=r, q=q, sigma=sigma, T=t, N_x=n_x, N_t=n_t,
+                spot=s0, strike=k, r=r, q=q, sigma=sigma,
+                maturity=t, n_x=n_x, n_t=n_t,
             )
             output["greeks"] = {k: round(v, 10) for k, v in greeks.items()}
 
@@ -267,7 +270,8 @@ def greeks_cmd(
     """
     try:
         greeks = compute_all_greeks(
-            S0=s0, K=k, r=r, q=q, sigma=sigma, T=t, N_x=n_x, N_t=n_t,
+            spot=s0, strike=k, r=r, q=q, sigma=sigma,
+            maturity=t, n_x=n_x, n_t=n_t,
         )
 
         if as_json:
@@ -318,7 +322,7 @@ def markets_search(query: str, limit: int, as_json: bool) -> None:
     Example:
       diffuse markets search "will bitcoin reach"
     """
-    async def _run():
+    async def _run() -> list[dict[str, Any]]:
         client = ManifoldClient()
         return await client.search_markets(query, limit=limit)
 
@@ -355,7 +359,7 @@ def markets_list(limit: int, topic: str | None, as_json: bool) -> None:
       diffuse markets list --limit 20
       diffuse markets list --topic crypto --json
     """
-    async def _run():
+    async def _run() -> list[dict[str, Any]]:
         client = ManifoldClient()
         return await client.get_markets(limit=limit, topic=topic)
 
@@ -392,7 +396,9 @@ def markets_show(market_id: str, as_json: bool) -> None:
     Example:
       diffuse markets show <market-slug-or-id>
     """
-    async def _run():
+    async def _run() -> tuple[
+        dict[str, Any], list[tuple[float, float]], dict[str, float]
+    ]:
         client = ManifoldClient()
         market = await client.get_market(market_id)
         series = await client.get_probability_series(market_id)
@@ -446,7 +452,7 @@ def markets_arb(limit: int, threshold: float, top: int, as_json: bool) -> None:
     Example:
       diffuse markets arb --limit 100 --threshold 0.03 --top 15
     """
-    async def _run():
+    async def _run() -> list[dict[str, Any]]:
         client = ManifoldClient()
         markets = await client.get_markets(limit=limit)
         scanner = ArbitrageScanner(client, markets)
@@ -471,7 +477,10 @@ def markets_arb(limit: int, threshold: float, top: int, as_json: bool) -> None:
                 edge = o.get("edge", 0)
                 cur = o.get("current_prob", 0)
                 mod = o.get("model_prob", 0)
-                click.echo(f"  {i:>3d}. Edge: {edge:+.3%}  |  Current: {cur:.1%}  →  Model: {mod:.1%}")
+                click.echo(
+                    f"  {i:>3d}. Edge: {edge:+.3%}  |  "
+                    f"Current: {cur:.1%}  →  Model: {mod:.1%}"
+                )
                 click.echo(f"       {o.get('question', 'N/A')}")
                 click.echo(f"       {o.get('url', '')}")
                 if i < len(opportunities):
@@ -511,7 +520,7 @@ def poly_list(limit: int, tag: str | None, as_json: bool) -> None:
       diffuse markets poly list --limit 20
       diffuse markets poly list --tag crypto --json
     """
-    async def _run():
+    async def _run() -> list[dict[str, Any]]:
         client = PolymarketClient()
         return await client.get_markets(limit=limit, tag=tag)
 
@@ -520,7 +529,7 @@ def poly_list(limit: int, tag: str | None, as_json: bool) -> None:
         if as_json:
             click.echo(json.dumps(results, indent=2))
         else:
-            click.echo(f"\n  Polymarket Markets")
+            click.echo("\n  Polymarket Markets")
             click.echo(f"  {'─' * 60}")
             for i, m in enumerate(results, 1):
                 name = m.get("name", m.get("question", "N/A"))
@@ -544,7 +553,9 @@ def poly_show(market_id: str, as_json: bool) -> None:
     Example:
       diffuse markets poly show <condition-id>
     """
-    async def _run():
+    async def _run() -> tuple[
+        dict[str, Any], list[tuple[float, float]], dict[str, float]
+    ]:
         client = PolymarketClient()
         market = await client.get_market(market_id)
         series = await client.get_probability_series(market_id)
@@ -590,7 +601,7 @@ def poly_arb(limit: int, threshold: float, top: int, as_json: bool) -> None:
     Example:
       diffuse markets poly arb --limit 30 --threshold 0.03
     """
-    async def _run():
+    async def _run() -> list[dict[str, Any]]:
         client = PolymarketClient()
         markets = await client.get_markets(limit=limit)
         scanner = ArbitrageScanner(client, markets)
@@ -613,7 +624,10 @@ def poly_arb(limit: int, threshold: float, top: int, as_json: bool) -> None:
                 edge = o.get("edge", 0)
                 cur = o.get("current_prob", 0)
                 mod = o.get("model_prob", 0)
-                click.echo(f"  {i:>3d}. Edge: {edge:+.3%}  |  Current: {cur:.1%}  →  Model: {mod:.1%}")
+                click.echo(
+                    f"  {i:>3d}. Edge: {edge:+.3%}  |  "
+                    f"Current: {cur:.1%}  →  Model: {mod:.1%}"
+                )
                 click.echo(f"       {o.get('question', 'N/A')}")
                 click.echo(f"       {o.get('url', '')}")
                 if i < len(opportunities):

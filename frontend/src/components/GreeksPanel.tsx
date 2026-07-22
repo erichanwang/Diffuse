@@ -52,7 +52,6 @@ export default function GreeksPanel({ greeks }: GreeksPanelProps) {
     <div className="grid grid-cols-5 gap-2 h-full">
       {GREEK_META.map(({ key, label, symbol, color, format }) => {
         const value = greeks[key];
-        const isPos = value >= 0;
         const arrow = value > 1e-10 ? "▲" : value < -1e-10 ? "▼" : "—";
         const arrowColor = value > 1e-10 ? "text-trade-green" : value < -1e-10 ? "text-trade-red" : "text-terminal-muted";
 
