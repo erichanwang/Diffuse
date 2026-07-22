@@ -105,7 +105,6 @@ async def websocket_price(ws: WebSocket, token: str = "") -> None:
         compute_all_greeks,
     )
     from diffuse.finance.payoffs import (
-        american_put_apply_constraint,
         european_call_ic,
         european_put_ic,
     )
@@ -115,7 +114,7 @@ async def websocket_price(ws: WebSocket, token: str = "") -> None:
         time_to_tau,
         u_to_price,
     )
-    from diffuse.solver.boundary import DirichletBC, NeumannBC
+    from diffuse.solver.boundary import NeumannBC
     from diffuse.solver.grid import UniformGrid
     from diffuse.solver.solver import HeatSolver
 
@@ -133,44 +132,25 @@ async def websocket_price(ws: WebSocket, token: str = "") -> None:
 
         if req.option_type == "european_call":
             u0 = european_call_ic(grid.x_nodes, params)
-            use_american = False
-        elif req.option_type == "european_put":
-            u0 = european_put_ic(grid.x_nodes, params)
-            use_american = False
-        elif req.option_type == "american_put":
-            u0 = european_put_ic(grid.x_nodes, params)
-            use_american = True
-        elif req.option_type in ("barrier_call", "barrier_put"):
-            u0 = european_call_ic(grid.x_nodes, params)
-            use_american = False
         else:
-            raise ValueError(f"Unsupported option type: {req.option_type}")
+            u0 = european_put_ic(grid.x_nodes, params)
 
-        bc: DirichletBC | NeumannBC
-        if req.option_type in ("barrier_call", "barrier_put"):
-            bc = DirichletBC(lambda tau: 0.0, lambda tau: 0.0)
-        else:
-            bc = NeumannBC()
+        bc = NeumannBC()
 
         solver = HeatSolver(grid, scheme=req.scheme, bc=bc)
         u_grid = solver.solve(u0)
-
-        if use_american:
-            for t_idx in range(1, grid.N_t + 1):
-                tau_val = grid.t_nodes[t_idx]
-                u_grid[t_idx, :] = american_put_apply_constraint(
-                    u_grid[t_idx, :], grid.x_nodes, tau_val, params,
-                )
 
         x0 = spot_to_x(req.S0, req.K)
         tau0 = time_to_tau(0.0, req.T, req.sigma)
         u_interp = _interpolate_u(u_grid[-1, :], grid, x0)
         price = float(u_to_price(u_interp, x0, tau0, params))
 
-        greeks = compute_all_greeks(
-            S0=req.S0, K=req.K, r=req.r, q=req.q,
-            sigma=req.sigma, T=req.T, N_x=req.N_x, N_t=req.N_t,
-        )
+        greeks = None
+        if req.option_type == "european_call":
+            greeks = compute_all_greeks(
+                S0=req.S0, K=req.K, r=req.r, q=req.q,
+                sigma=req.sigma, T=req.T, N_x=req.N_x, N_t=req.N_t,
+            )
 
         import uuid
         return {
@@ -181,7 +161,7 @@ async def websocket_price(ws: WebSocket, token: str = "") -> None:
                 "theta": round(greeks["theta"], 10),
                 "vega": round(greeks["vega"], 10),
                 "rho": round(greeks["rho"], 10),
-            },
+            } if greeks is not None else None,
             "scheme_used": req.scheme,
             "courant_number": round(solver.courant_number, 6),
             "request_id": str(uuid.uuid4()),
@@ -190,10 +170,9 @@ async def websocket_price(ws: WebSocket, token: str = "") -> None:
     try:
         while True:
             raw = await ws.receive_text()
-            req_dict: dict[str, Any] = json.loads(raw)
-            req = PricingRequest(**req_dict)
-
             try:
+                req_dict: dict[str, Any] = json.loads(raw)
+                req = PricingRequest(**req_dict)
                 result = await asyncio.to_thread(_price_single, req)
                 await ws.send_json({"type": "price", "data": result})
             except Exception as e:

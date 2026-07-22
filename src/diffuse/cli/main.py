@@ -12,11 +12,7 @@ from diffuse.finance.greeks import (
     _interpolate_u,
     compute_all_greeks,
 )
-from diffuse.finance.payoffs import (
-    american_put_apply_constraint,
-    european_call_ic,
-    european_put_ic,
-)
+from diffuse.finance.payoffs import european_call_ic, european_put_ic
 from diffuse.finance.transform import (
     bs_to_heat_params,
     spot_to_x,
@@ -26,13 +22,13 @@ from diffuse.finance.transform import (
 from diffuse.markets.arb import ArbitrageScanner
 from diffuse.markets.manifold import ManifoldClient
 from diffuse.markets.polymarket import PolymarketClient
-from diffuse.solver.boundary import DirichletBC, NeumannBC
+from diffuse.solver.boundary import NeumannBC
 from diffuse.solver.grid import UniformGrid
 from diffuse.solver.solver import HeatSolver, SchemeStr
 
 logger = logging.getLogger(__name__)
 
-OPTION_TYPES = ["european_call", "european_put", "american_put", "barrier_call", "barrier_put"]
+OPTION_TYPES = ["european_call", "european_put"]
 
 
 # ===========================================================================
@@ -51,7 +47,7 @@ def _price_option(
     n_x: int = 501,
     n_t: int = 501,
 ) -> dict[str, Any]:
-    """Price any supported option type and return price + metadata."""
+    """Price a supported European option and return price + metadata."""
     params = bs_to_heat_params(strike, r, q, sigma, maturity)
     tau_max = (sigma ** 2) * maturity / 2.0
     x_range = 6.0
@@ -61,31 +57,17 @@ def _price_option(
     )
 
     # Initial condition
-    is_call = "call" in option_type and "put" not in option_type
-    if is_call:
+    if option_type == "european_call":
         u0 = european_call_ic(grid.x_nodes, params)
     else:
         u0 = european_put_ic(grid.x_nodes, params)
-    use_american = option_type == "american_put"
 
     # Boundary conditions
-    bc: DirichletBC | NeumannBC
-    if "barrier" in option_type:
-        bc = DirichletBC(lambda tau: 0.0, lambda tau: 0.0)
-    else:
-        bc = NeumannBC()
+    bc = NeumannBC()
 
     # Solve
     solver = HeatSolver(grid, scheme=cast(SchemeStr, scheme), bc=bc)
     u_grid = solver.solve(u0)
-
-    # American early-exercise constraint
-    if use_american:
-        for t_idx in range(1, grid.N_t + 1):
-            tau = grid.t_nodes[t_idx]
-            u_grid[t_idx, :] = american_put_apply_constraint(
-                u_grid[t_idx, :], grid.x_nodes, tau, params,
-            )
 
     # Extract price via interpolation
     x0 = spot_to_x(spot, strike)
@@ -119,8 +101,8 @@ def _run_async[T](coro: Coroutine[Any, Any, T]) -> T:
 def cli(verbose: bool) -> None:
     """diffuse — Heat-equation PDE option pricing & market analysis.
 
-    Prices European, American, and barrier options using finite-difference
-    numerical solvers for the Black-Scholes heat equation.
+    Prices European calls and puts using finite-difference numerical solvers
+    for the Black-Scholes heat equation.
 
     \b
     Examples:
@@ -181,7 +163,7 @@ def price_cmd(
     \b
     Examples:
       diffuse price --S0 100 --K 100 --sigma 0.2 --T 1.0
-      diffuse price --S0 100 --K 95 --sigma 0.3 --T 0.5 --type american_put
+      diffuse price --S0 100 --K 95 --sigma 0.3 --T 0.5 --type european_put
       diffuse price --S0 100 --K 100 --sigma 0.2 --T 1.0 --greeks --json
     """
     try:
@@ -191,6 +173,8 @@ def price_cmd(
             raise click.BadParameter(f"Strike must be positive, got {k}", param_hint="--K")
         if not isinstance(sigma, (int, float)) or sigma <= 0:
             raise click.BadParameter(f"Sigma must be positive, got {sigma}", param_hint="--sigma")
+        if with_greeks and option_type == "european_put":
+            raise click.UsageError("European put Greeks are not yet validated")
 
         result = _price_option(
             spot=s0, strike=k, r=r, q=q, sigma=sigma, maturity=t,
@@ -204,7 +188,7 @@ def price_cmd(
             "courant_number": round(result["courant_number"], 6),
         }
 
-        if with_greeks and option_type in ("european_call", "european_put"):
+        if with_greeks:
             greeks = compute_all_greeks(
                 S0=s0, K=k, r=r, q=q, sigma=sigma,
                 T=t, N_x=n_x, N_t=n_t,

@@ -5,7 +5,6 @@ from inspect import signature
 import pytest
 
 from diffuse.finance.greeks import compute_all_greeks, delta, gamma, rho, theta, vega
-from diffuse.finance.payoffs import barrier_knock_out_bc
 from diffuse.finance.transform import (
     bs_to_heat_params,
     price_to_u,
@@ -22,7 +21,6 @@ from diffuse.solver.grid import UniformGrid
         (spot_to_x, ["S", "K"]),
         (time_to_tau, ["t", "T", "sigma"]),
         (price_to_u, ["C", "x", "tau", "params"]),
-        (barrier_knock_out_bc, ["barrier_S", "params"]),
         (delta, ["u_grid", "grid", "params", "S0"]),
         (gamma, ["u_grid", "grid", "params", "S0"]),
         (theta, ["u_grid", "grid", "params", "S0"]),
@@ -61,4 +59,3 @@ def test_transform_and_payoff_keyword_calls():
     assert spot_to_x(S=100.0, K=100.0) == pytest.approx(0.0)
     assert time_to_tau(t=0.0, T=1.0, sigma=0.2) == pytest.approx(0.02)
     assert price_to_u(C=10.0, x=0.0, tau=0.02, params=params) > 0
-    assert barrier_knock_out_bc(barrier_S=120.0, params=params) is not None

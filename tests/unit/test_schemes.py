@@ -5,7 +5,6 @@ import pytest
 from scipy.stats import norm
 
 from diffuse.finance.payoffs import (
-    american_put_apply_constraint,
     european_call_ic,
     european_put_ic,
 )
@@ -212,47 +211,4 @@ class TestBlackScholesAccuracy:
         assert rel_error < 0.001, (
             f"Put-call parity: C-P={parity_lhs:.6f}, "
             f"S*exp(-qT)-K*exp(-rT)={parity_rhs:.6f}, err={rel_error:.6f}"
-        )
-
-
-class TestAmericanPut:
-    """Tests for American put pricing vs European."""
-
-    def test_american_put_ge_european_put(self):
-        """American put price >= European put price for same parameters."""
-        spot, strike, r, q, sigma, maturity = 90.0, 100.0, 0.05, 0.0, 0.3, 1.0
-
-        # European put
-        params = bs_to_heat_params(strike, r, q, sigma, maturity)
-        x_range = 6.0
-        tau_max = (sigma ** 2) * maturity / 2.0
-        grid = UniformGrid(
-            x_min=-x_range, x_max=x_range, N_x=501, T=tau_max, N_t=501
-        )
-        u0 = european_put_ic(grid.x_nodes, params)
-        bc = NeumannBC()
-        solver = HeatSolver(grid, scheme="cn", bc=bc)
-        u_grid_eu = solver.solve(u0)
-
-        # American put (with early exercise constraint)
-        u_am = u0.copy()
-        u_grid_am = np.zeros_like(u_grid_eu)
-        u_grid_am[0, :] = u0
-        for t_idx in range(1, grid.N_t + 1):
-            tau = grid.t_nodes[t_idx]
-            u_am = cn_step(u_am, solver.courant_number)
-            bc.apply(u_am, tau)
-            u_am = american_put_apply_constraint(u_am, grid.x_nodes, tau, params)
-            u_grid_am[t_idx, :] = u_am
-
-        x0 = spot_to_x(spot, strike)
-        tau0 = time_to_tau(0.0, maturity, sigma)
-
-        u_eu_interp = _interpolate_u(u_grid_eu[-1, :], grid, x0)
-        u_am_interp = _interpolate_u(u_grid_am[-1, :], grid, x0)
-        eu_price = float(u_to_price(u_eu_interp, x0, tau0, params))
-        am_price = float(u_to_price(u_am_interp, x0, tau0, params))
-
-        assert am_price >= eu_price, (
-            f"American put {am_price:.6f} should be >= European put {eu_price:.6f}"
         )

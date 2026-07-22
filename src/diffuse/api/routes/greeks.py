@@ -2,7 +2,7 @@
 
 import logging
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 
 from diffuse.api.auth import JWTBearer
 from diffuse.api.schemas import GreeksResponse, PricingRequest
@@ -23,6 +23,12 @@ async def compute_greeks(request: PricingRequest) -> GreeksResponse:
 
     Uses finite-difference methods on the heat-equation solution grid.
     """
+    if request.option_type == "european_put":
+        raise HTTPException(
+            status_code=422,
+            detail="European put Greeks are not yet validated",
+        )
+
     try:
         greeks = compute_all_greeks(
             S0=request.S0,

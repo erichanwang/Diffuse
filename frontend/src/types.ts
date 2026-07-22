@@ -1,5 +1,7 @@
+export type OptionType = "european_call" | "european_put";
+
 export interface OptionParams {
-  option_type: "european_call" | "european_put" | "american_put" | "barrier_call" | "barrier_put";
+  option_type: OptionType;
   S0: number;
   K: number;
   r: number;
@@ -21,7 +23,7 @@ export interface Greeks {
 
 export interface PricingResponse {
   price: number;
-  greeks: Greeks;
+  greeks: Greeks | null;
   scheme_used: string;
   courant_number: number;
   request_id: string;
@@ -41,7 +43,7 @@ export type ConnectionStatus = "disconnected" | "connecting" | "connected" | "er
 // ---------------------------------------------------------------------------
 
 export interface SurfaceRequest {
-  option_type: string;
+  option_type: OptionType;
   S0: number;
   r: number;
   q: number;
@@ -67,7 +69,7 @@ export interface SurfaceData {
   strikes: number[];
   maturities: number[];
   points: SurfacePoint[];
-  option_type: string;
+  option_type: OptionType;
   S0: number;
   sigma: number;
   r: number;

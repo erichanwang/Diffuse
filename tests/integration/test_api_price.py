@@ -1,4 +1,4 @@
-"""Integration tests for the /price API endpoint."""
+"""Integration tests for public option-pricing contracts."""
 
 
 import jwt
@@ -11,6 +11,21 @@ from diffuse.api.main import app
 from diffuse.config import settings
 
 client = TestClient(app)
+SUPPORTED_OPTION_TYPES = ("european_call", "european_put")
+UNSUPPORTED_OPTION_TYPES = ("american_put", "barrier_call", "barrier_put")
+
+
+def _pricing_payload(option_type: str) -> dict[str, object]:
+    return {
+        "option_type": option_type,
+        "S0": 100,
+        "K": 100,
+        "r": 0.05,
+        "sigma": 0.2,
+        "T": 1.0,
+        "N_x": 50,
+        "N_t": 50,
+    }
 
 
 def _make_token() -> str:
@@ -138,6 +153,41 @@ class TestInputValidation:
         )
         assert response.status_code == 422, f"Expected 422, got {response.status_code}"
 
+    @pytest.mark.parametrize("option_type", UNSUPPORTED_OPTION_TYPES)
+    @pytest.mark.parametrize("path", ["/price", "/greeks", "/surface"])
+    def test_unsupported_option_type_returns_422(self, path, option_type):
+        payload = _pricing_payload(option_type)
+        if path == "/surface":
+            payload.update({
+                "K_min": 90,
+                "K_max": 110,
+                "K_steps": 3,
+                "T_min": 0.5,
+                "T_max": 1.5,
+                "T_steps": 3,
+            })
+
+        response = client.post(path, json=payload, headers=self._auth_headers())
+
+        assert response.status_code == 422
+
+    def test_put_greeks_are_rejected_before_computation(self):
+        response = client.post(
+            "/greeks",
+            json=_pricing_payload("european_put"),
+            headers=self._auth_headers(),
+        )
+
+        assert response.status_code == 422
+        assert response.json() == {"detail": "European put Greeks are not yet validated"}
+
+    def test_openapi_exposes_only_validated_option_types(self):
+        schema = client.get("/openapi.json").json()
+
+        assert schema["components"]["schemas"]["PricingRequest"]["properties"][
+            "option_type"
+        ]["enum"] == list(SUPPORTED_OPTION_TYPES)
+
 
 class TestValidRequest:
     """Tests that a valid authenticated request returns 200."""
@@ -145,19 +195,11 @@ class TestValidRequest:
     def _auth_headers(self):
         return {"Authorization": f"Bearer {_make_token()}"}
 
-    def test_authenticated_valid_request_returns_200(self):
+    @pytest.mark.parametrize("option_type", SUPPORTED_OPTION_TYPES)
+    def test_authenticated_valid_request_returns_200(self, option_type):
         response = client.post(
             "/price",
-            json={
-                "option_type": "european_call",
-                "S0": 100,
-                "K": 100,
-                "r": 0.05,
-                "sigma": 0.2,
-                "T": 1.0,
-                "N_x": 200,
-                "N_t": 200,
-            },
+            json=_pricing_payload(option_type),
             headers=self._auth_headers(),
         )
         assert response.status_code == 200, (
@@ -167,6 +209,58 @@ class TestValidRequest:
         assert "price" in data
         assert "greeks" in data
         assert data["price"] > 0
+        assert (data["greeks"] is not None) is (option_type == "european_call")
+
+    def test_put_request_uses_put_payoff(self):
+        payload = _pricing_payload("european_put")
+        payload.update({"S0": 50, "K": 100})
+
+        response = client.post("/price", json=payload, headers=self._auth_headers())
+
+        assert response.status_code == 200
+        assert response.json()["price"] > 40
+        assert response.json()["greeks"] is None
+
+    @pytest.mark.parametrize("option_type", SUPPORTED_OPTION_TYPES)
+    def test_surface_supports_validated_option_types(self, option_type):
+        payload = _pricing_payload(option_type)
+        payload.update({
+            "K_min": 90,
+            "K_max": 110,
+            "K_steps": 3,
+            "T_min": 0.5,
+            "T_max": 1.5,
+            "T_steps": 3,
+        })
+
+        response = client.post("/surface", json=payload, headers=self._auth_headers())
+
+        assert response.status_code == 200
+        assert response.json()["option_type"] == option_type
+        assert all(point["price"] is not None for point in response.json()["points"])
+
+    @pytest.mark.parametrize("option_type", SUPPORTED_OPTION_TYPES)
+    def test_websocket_prices_validated_option_types(self, option_type):
+        with client.websocket_connect(f"/ws/price?token={_make_token()}") as websocket:
+            assert websocket.receive_json()["type"] == "connected"
+            websocket.send_json(_pricing_payload(option_type))
+            message = websocket.receive_json()
+
+        assert message["type"] == "price"
+        assert message["data"]["price"] > 0
+        assert (message["data"]["greeks"] is not None) is (
+            option_type == "european_call"
+        )
+
+    @pytest.mark.parametrize("option_type", UNSUPPORTED_OPTION_TYPES)
+    def test_websocket_rejects_unsupported_option_types(self, option_type):
+        with client.websocket_connect(f"/ws/price?token={_make_token()}") as websocket:
+            assert websocket.receive_json()["type"] == "connected"
+            websocket.send_json(_pricing_payload(option_type))
+            message = websocket.receive_json()
+
+        assert message["type"] == "error"
+        assert "option_type" in message["message"]
 
     def test_health_endpoint_no_auth(self):
         response = client.get("/health")

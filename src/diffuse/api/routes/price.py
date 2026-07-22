@@ -11,18 +11,14 @@ from diffuse.api.schemas import (
     PricingResponse,
 )
 from diffuse.finance.greeks import _interpolate_u, compute_all_greeks
-from diffuse.finance.payoffs import (
-    american_put_apply_constraint,
-    european_call_ic,
-    european_put_ic,
-)
+from diffuse.finance.payoffs import european_call_ic, european_put_ic
 from diffuse.finance.transform import (
     bs_to_heat_params,
     spot_to_x,
     time_to_tau,
     u_to_price,
 )
-from diffuse.solver.boundary import DirichletBC, NeumannBC
+from diffuse.solver.boundary import NeumannBC
 from diffuse.solver.grid import UniformGrid
 from diffuse.solver.solver import HeatSolver
 
@@ -39,8 +35,8 @@ router = APIRouter()
 async def price_option(request: PricingRequest) -> PricingResponse:
     """Price an option using the heat equation PDE solver.
 
-    Accepts European calls/puts, American puts, and barrier options.
-    Returns price plus all five Greeks.
+    Accepts European calls and puts. Returns validated call Greeks; put Greeks
+    remain unavailable until separately validated.
     """
     try:
         # Build transform parameters
@@ -67,37 +63,15 @@ async def price_option(request: PricingRequest) -> PricingResponse:
         # Select initial condition based on option type
         if request.option_type == "european_call":
             u0 = european_call_ic(grid.x_nodes, params)
-            use_american = False
-        elif request.option_type == "european_put":
-            u0 = european_put_ic(grid.x_nodes, params)
-            use_american = False
-        elif request.option_type == "american_put":
-            u0 = european_put_ic(grid.x_nodes, params)
-            use_american = True
-        elif request.option_type in ("barrier_call", "barrier_put"):
-            u0 = european_call_ic(grid.x_nodes, params)
-            use_american = False
         else:
-            raise ValueError(f"Unsupported option type: {request.option_type}")
+            u0 = european_put_ic(grid.x_nodes, params)
 
         # Set up boundary conditions
-        bc: DirichletBC | NeumannBC
-        if request.option_type in ("barrier_call", "barrier_put"):
-            bc = DirichletBC(lambda tau: 0.0, lambda tau: 0.0)
-        else:
-            bc = NeumannBC()
+        bc = NeumannBC()
 
         # Solve
         solver = HeatSolver(grid, scheme=request.scheme, bc=bc)
         u_grid = solver.solve(u0)
-
-        # Apply American constraint if needed
-        if use_american:
-            for t_idx in range(1, grid.N_t + 1):
-                tau = grid.t_nodes[t_idx]
-                u_grid[t_idx, :] = american_put_apply_constraint(
-                    u_grid[t_idx, :], grid.x_nodes, tau, params
-                )
 
         # Extract price at S0 via linear interpolation
         x0 = spot_to_x(request.S0, request.K)
@@ -106,22 +80,24 @@ async def price_option(request: PricingRequest) -> PricingResponse:
         price = float(u_to_price(u_interp, x0, tau0, params))
 
         # Compute Greeks
-        greeks = compute_all_greeks(
-            S0=request.S0,
-            K=request.K,
-            r=request.r,
-            q=request.q,
-            sigma=request.sigma,
-            T=request.T,
-            N_x=request.N_x,
-            N_t=request.N_t,
-        )
+        greeks = None
+        if request.option_type == "european_call":
+            greeks = compute_all_greeks(
+                S0=request.S0,
+                K=request.K,
+                r=request.r,
+                q=request.q,
+                sigma=request.sigma,
+                T=request.T,
+                N_x=request.N_x,
+                N_t=request.N_t,
+            )
 
         courant = solver.courant_number
 
         return PricingResponse(
             price=round(price, 10),
-            greeks=GreeksResponse(**greeks),
+            greeks=GreeksResponse(**greeks) if greeks is not None else None,
             scheme_used=request.scheme,
             courant_number=round(courant, 6),
         )

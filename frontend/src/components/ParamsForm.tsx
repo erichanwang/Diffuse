@@ -30,9 +30,6 @@ const FIELD_META: FieldMeta[] = [
     options: [
       { value: "european_call", label: "EUR Call" },
       { value: "european_put", label: "EUR Put" },
-      { value: "american_put", label: "AM Put" },
-      { value: "barrier_call", label: "Bar Call" },
-      { value: "barrier_put", label: "Bar Put" },
     ],
   },
   { key: "S0", label: "Spot", min: 1, step: 1 },

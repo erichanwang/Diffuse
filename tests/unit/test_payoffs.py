@@ -3,7 +3,6 @@
 import numpy as np
 
 from diffuse.finance.payoffs import (
-    american_put_apply_constraint,
     european_call_ic,
     european_put_ic,
 )
@@ -53,15 +52,3 @@ class TestEuropeanPutIC:
         x_nodes = np.array([0.0])
         u = european_put_ic(x_nodes, sample_params)
         assert u[0] == 0.0
-
-
-class TestAmericanPutConstraint:
-    """Tests for American put early exercise constraint."""
-
-    def test_constraint_does_not_decrease(self, sample_params):
-        """Applying the constraint should never decrease u."""
-        x_nodes = np.linspace(-3, 3, 101)
-        # Start from European put IC
-        u = european_put_ic(x_nodes, sample_params)
-        u_constrained = american_put_apply_constraint(u, x_nodes, 0.0, sample_params)
-        assert np.all(u_constrained >= u)

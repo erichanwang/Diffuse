@@ -39,7 +39,7 @@ async def compute_surface(request: SurfaceRequest) -> SurfaceResponse:
     Returns a 2-D array of prices where each row is a maturity and each column
     is a strike, suitable for rendering as a heatmap or 3-D surface plot.
     """
-    is_call = "call" in request.option_type and "put" not in request.option_type
+    is_call = request.option_type == "european_call"
 
     # Build strike and maturity grids
     strikes = np.linspace(request.K_min, request.K_max, request.K_steps).tolist()

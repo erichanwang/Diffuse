@@ -6,13 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 
-OptionType = Literal[
-    "european_call",
-    "european_put",
-    "american_put",
-    "barrier_call",
-    "barrier_put",
-]
+OptionType = Literal["european_call", "european_put"]
 
 SchemeType = Literal["cn", "ftcs", "btcs"]
 
@@ -56,7 +50,7 @@ class PricingResponse(BaseModel):
     """Response model for POST /price."""
 
     price: float
-    greeks: GreeksResponse
+    greeks: GreeksResponse | None
     scheme_used: str
     courant_number: float
     request_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
@@ -111,7 +105,7 @@ class SurfaceResponse(BaseModel):
     strikes: list[float]
     maturities: list[float]
     points: list[SurfacePoint]
-    option_type: str
+    option_type: OptionType
     S0: float
     sigma: float
     r: float

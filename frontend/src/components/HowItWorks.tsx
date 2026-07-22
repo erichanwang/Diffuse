@@ -47,8 +47,6 @@ const SECTIONS: AlgorithmSection[] = [
             <div className="text-[9px] uppercase tracking-wider text-terminal-muted mb-1">Supported Options</div>
             <ul className="space-y-0.5 text-terminal-text">
               <li>• European calls &amp; puts</li>
-              <li>• American puts (early exercise)</li>
-              <li>• Barrier (knock-out) options</li>
             </ul>
           </div>
           <div className="bg-terminal-surface/50 border border-terminal-border rounded p-2">
@@ -180,7 +178,8 @@ const SECTIONS: AlgorithmSection[] = [
     content: (
       <div className="space-y-3 text-[11px] leading-relaxed">
         <p>
-          All five standard Greeks are computed from the PDE solution grid:
+          All five standard Greeks are currently available for European calls.
+          European put Greeks remain unavailable until separately validated:
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div className="bg-terminal-surface/50 border border-terminal-border rounded p-2">
