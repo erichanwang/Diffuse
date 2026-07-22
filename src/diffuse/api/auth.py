@@ -22,7 +22,7 @@ class JWTVerificationError(Exception):
         self.status_code = status_code
 
 
-def _verify_token(token: str) -> dict[str, Any]:
+def _verify_token(token: str) -> dict[str, object]:
     """Verify a raw JWT token string and return decoded claims.
 
     Used by both HTTP middleware and WebSocket endpoints.
@@ -36,7 +36,7 @@ def _verify_token(token: str) -> dict[str, Any]:
             status_code=500,
         )
     try:
-        payload = jwt.decode(
+        payload: dict[str, object] = jwt.decode(
             token,
             public_key,
             algorithms=[settings.JWT_ALGORITHM],
