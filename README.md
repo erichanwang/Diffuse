@@ -1,6 +1,6 @@
 # diffuse
 
-**Quantitative Finance Engine** — Heat Equation PDE Option Pricing & Prediction Market Data
+**Quantitative Finance Engine**, Heat Equation PDE Option Pricing & Prediction Market Data
 
 Diffuse prices European, American, and barrier options by solving the **Black-Scholes PDE** via a transformation to the **heat equation**. It then applies finite-difference numerical schemes (Crank-Nicolson, FTCS, BTCS) to compute prices, full Greeks, and 3D price surfaces. Includes a pricing web UI, REST API, WebSocket streaming, CLI, and Docker deployment.
 
@@ -12,7 +12,7 @@ Diffuse also provides public API clients for Manifold Markets and Polymarket mar
 |--------|---------|
 | **Option Pricing** | European calls/puts, American puts (early exercise), Barrier (knock-out) options |
 | **Numerical Methods** | Crank-Nicolson (2nd-order, default), BTCS (implicit), FTCS (explicit) |
-| **Risk Analytics** | Full Greeks — Delta, Gamma, Theta, Vega, Rho via finite differences |
+| **Risk Analytics** | Full Greeks, Delta, Gamma, Theta, Vega, Rho via finite differences |
 | **Visualization** | 3D Interactive price surface (strike × maturity), pricing history chart |
 | **Pricing UI** | React + Tailwind terminal-style dashboard with WebSocket streaming |
 | **Prediction Markets** | Manifold Markets & Polymarket API clients with normalized probability history |
@@ -22,7 +22,7 @@ Diffuse also provides public API clients for Manifold Markets and Polymarket mar
 
 ---
 
-## Quick Start — Web UI
+## Quick Start: Web UI
 
 ```bash
 # 1. Start the API server
@@ -36,7 +36,7 @@ Open `http://localhost:5173`, enter your JWT Bearer token, set parameters, and c
 
 ---
 
-## Quick Start — CLI
+## Quick Start: CLI
 
 ```bash
 # Install the package
@@ -51,7 +51,7 @@ diffuse greeks --S0 100 --K 100 --sigma 0.2 --T 1.0 --json
 
 ---
 
-## Quick Start — Python
+## Quick Start: Python
 
 ```python
 from diffuse.finance.greeks import compute_all_greeks
@@ -112,16 +112,16 @@ uvicorn diffuse.api.main:app --host 0.0.0.0 --port 8000
 
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
-| `POST` | `/price` | JWT | Price an option — returns price + Greeks |
+| `POST` | `/price` | JWT | Price an option, returns price + Greeks |
 | `POST` | `/greeks` | JWT | Compute Greeks only |
 | `POST` | `/surface` | JWT | Compute price surface (strike × maturity grid) |
-| `GET`  | `/health` | — | Health check |
-| `GET`  | `/metrics` | — | Prometheus metrics |
+| `GET`  | `/health` | - | Health check |
+| `GET`  | `/metrics` | - | Prometheus metrics |
 | `WS`   | `/ws/price?token=<jwt>` | JWT | WebSocket live pricing stream |
 
 Swagger docs at `http://localhost:8000/docs`.
 
-### Example — POST /price
+### Example: POST /price
 
 ```json
 // Request
