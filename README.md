@@ -1,5 +1,7 @@
 # diffuse
 
+[![CI](https://github.com/erichanwang/Diffuse/actions/workflows/ci.yml/badge.svg)](https://github.com/erichanwang/Diffuse/actions/workflows/ci.yml)
+
 **Quantitative Finance Engine**, Heat Equation PDE Option Pricing & Prediction Market Data
 
 Diffuse prices European, American, and barrier options by solving the **Black-Scholes PDE** via a transformation to the **heat equation**. It then applies finite-difference numerical schemes (Crank-Nicolson, FTCS, BTCS) to compute prices, full Greeks, and 3D price surfaces. Includes a pricing web UI, REST API, WebSocket streaming, CLI, and Docker deployment.
