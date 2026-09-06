@@ -13,12 +13,13 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m venv .venv
+      - run: .venv/bin/pip install --upgrade pip
       - run: .venv/bin/pip install -e ".[dev]"
       - run: .venv/bin/pytest -q
       - run: .venv/bin/ruff check src tests
       - run: .venv/bin/mypy src
       - name: Audit Python dependencies (blocking)
-        run: .venv/bin/pip-audit
+        run: .venv/bin/pip-audit --skip-editable
 
   frontend:
     runs-on: ubuntu-latest

@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 license = {text = "Proprietary"}
 authors = [
-    {name = "Quant Engineering"}
+    {name = "Eric Wang"}
 ]
 keywords = ["finance", "options", "pde", "heat-equation", "quantitative-finance"]
 classifiers = [
